@@ -2,6 +2,10 @@ import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import Mathlib.Data.Nat.GCD.Basic
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Positivity
 
 namespace BealLayers
 
@@ -445,3 +449,131 @@ theorem BealLayers.fourth_power_triangle :
   · obtain ⟨X, Y, Z, S, h⟩ :=
       BealLayers.fourth_power_triangle_of_lt hb ha hc hgt hr ((Nat.add_comm _ _).trans he)
     exact ⟨X, Y, Z, S, h⟩
+
+namespace BealLayers
+
+/-- Unequal summands rule out a second aligned layer at these same bases. -/
+theorem equal_signatures_of_aligned_unequal_summands
+    {a b c p p' q q' r r' : ℕ} (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
+    (h₀ : a ^ p + b ^ q = c ^ r) (h₁ : a ^ p' + b ^ q' = c ^ r')
+    (huneq : a ^ p ≠ b ^ q)
+    (hdir : Real.sqrt ((a ^ p' : ℕ) : ℝ) * Real.sqrt ((b ^ q : ℕ) : ℝ) =
+      Real.sqrt ((a ^ p : ℕ) : ℝ) * Real.sqrt ((b ^ q' : ℕ) : ℝ)) :
+    (p, q, r) = (p', q', r') := by
+  by_contra hne
+  exact huneq (parallel_cone_directions_dyadic ha hb hc hne h₀ h₁ hdir).1
+
+/-- An integer Beal solution with all exponents at least three for
+which the aligned direction has exactly one exponent signature. -/
+theorem three_six_three_unique_aligned_layer :
+    (3 : ℕ) ^ 3 + 6 ^ 3 = 3 ^ 5 ∧
+    ∀ p q r : ℕ, 3 ^ p + 6 ^ q = (3 : ℕ) ^ r →
+      Real.sqrt (((3 : ℕ) ^ p : ℕ) : ℝ) * Real.sqrt (((6 : ℕ) ^ 3 : ℕ) : ℝ) =
+        Real.sqrt (((3 : ℕ) ^ 3 : ℕ) : ℝ) * Real.sqrt (((6 : ℕ) ^ q : ℕ) : ℝ) →
+      (p, q, r) = (3, 3, 5) := by
+  have hsol : (3 : ℕ) ^ 3 + 6 ^ 3 = 3 ^ 5 := by decide
+  refine ⟨hsol, ?_⟩
+  intro p q r hnew hdir
+  exact (equal_signatures_of_aligned_unequal_summands (a := 3) (b := 6) (c := 3)
+    (by decide) (by decide) (by decide) hsol hnew (by decide) hdir).symm
+
+/-- Every positive rational power-term slope u/v is realized by an
+integer solution in the single signature (3,4,5) with a common prime.
+The formulas give an integer point on each such ray. -/
+theorem every_positive_ratio_has_common_prime_lift_345
+    (u v : ℕ) (hu : 0 < u) (hv : 0 < v) :
+    ∃ a b c k : ℕ, 0 < k ∧ a ^ 3 = k * u ∧ b ^ 4 = k * v ∧
+      c ^ 5 = k * (u + v) ∧ a ^ 3 + b ^ 4 = c ^ 5 ∧
+      ∃ ell : ℕ, Nat.Prime ell ∧ ell ∣ a ∧ ell ∣ b ∧ ell ∣ c := by
+  let w := u + v
+  let k := u ^ 20 * v ^ 15 * w ^ 24
+  let a := u ^ 7 * v ^ 5 * w ^ 8
+  let b := u ^ 5 * v ^ 4 * w ^ 6
+  let c := u ^ 4 * v ^ 3 * w ^ 5
+  have hw : 1 < w := by dsimp [w]; omega
+  have hk : 0 < k := Nat.mul_pos (Nat.mul_pos (Nat.pow_pos hu) (Nat.pow_pos hv))
+    (Nat.pow_pos (by omega : 0 < w))
+  have ha : a ^ 3 = k * u := by dsimp [a,k]; ring
+  have hb : b ^ 4 = k * v := by dsimp [b,k]; ring
+  have hc : c ^ 5 = k * w := by dsimp [c,k]; ring
+  obtain ⟨ell, hell, hdiv⟩ := Nat.exists_prime_and_dvd hw.ne'
+  have hd (z n : ℕ) (hn : n ≠ 0) : ell ∣ z * w ^ n :=
+    dvd_mul_of_dvd_right (hdiv.trans (dvd_pow_self w hn)) z
+  exact ⟨a, b, c, k, hk, ha, hb, hc, by rw [ha, hb, hc, ← Nat.mul_add],
+    ell, hell, hd _ 8 (by decide), hd _ 6 (by decide), hd _ 5 (by decide)⟩
+
+end BealLayers
+
+/-! A family on the conics for signature (3,5,11). Each conic has a positive
+rational point and passes all three quadratic residue tests. Its prescribed
+power-marked point lies strictly below the conic. -/
+
+namespace BealLayers
+
+/-- The signed local conditions hold for every divisor of a base, including
+composite divisors. All three square roots are explicit. -/
+theorem sum_passes_quadratic_tests (a b n : ℕ) :
+    (n ∣ a → IsSquare ((b : ZMod n) * ((a + b : ℕ) : ZMod n))) ∧
+    (n ∣ b → IsSquare ((a : ZMod n) * ((a + b : ℕ) : ZMod n))) ∧
+    (n ∣ a + b → IsSquare (-((a : ZMod n) * (b : ZMod n)))) := by
+  constructor
+  · intro hd
+    have ha := (ZMod.natCast_eq_zero_iff a n).mpr hd
+    exact ⟨b, by simp [ha]⟩
+  constructor
+  · intro hd
+    have hb := (ZMod.natCast_eq_zero_iff b n).mpr hd
+    exact ⟨a, by simp [hb]⟩
+  · intro hd
+    have h : (a : ZMod n) + b = 0 := by
+      simpa only [Nat.cast_add] using (ZMod.natCast_eq_zero_iff (a + b) n).mpr hd
+    have h' : (b : ZMod n) + a = 0 := by rwa [add_comm]
+    have hb : (b : ZMod n) = -(a : ZMod n) := eq_neg_of_add_eq_zero_left h'
+    exact ⟨a, by rw [hb]; ring⟩
+
+theorem sum_power_gap {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
+    a ^ 3 + b ^ 5 < (a + b) ^ 11 := by
+  let c := a + b
+  have ha' : a ≤ c := by dsimp [c]; omega
+  have hb' : b ≤ c := by dsimp [c]; omega
+  have hc : 2 ≤ c := by dsimp [c]; omega
+  have h1 : a ^ 3 ≤ c ^ 5 :=
+    (Nat.pow_le_pow_left ha' 3).trans (Nat.pow_le_pow_right (by omega) (by decide : 3 ≤ 5))
+  have h2 : b ^ 5 ≤ c ^ 5 := Nat.pow_le_pow_left hb' 5
+  calc
+    a ^ 3 + b ^ 5 ≤ c ^ 5 + c ^ 5 := Nat.add_le_add h1 h2
+    _ = c ^ 5 * 2 := by ring
+    _ ≤ c ^ 5 * c := Nat.mul_le_mul_left _ hc
+    _ = c ^ 6 := (pow_succ c 5).symm
+    _ < c ^ 11 := Nat.pow_lt_pow_right (by omega) (by decide)
+
+/-- On the conic aX²+bY²=c the point (1,1) is rational. At the marked
+point (a/c⁵,b²/c⁵), the left side is strictly smaller than c. -/
+theorem conic_boundary_3511 {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b) :
+    let c := a + b
+    (a.Coprime c ∧ b.Coprime c) ∧
+    (∀ n : ℕ,
+      (n ∣ a → IsSquare ((b : ZMod n) * (c : ZMod n))) ∧
+      (n ∣ b → IsSquare ((a : ZMod n) * (c : ZMod n))) ∧
+      (n ∣ c → IsSquare (-((a : ZMod n) * (b : ZMod n))))) ∧
+    ((a : ℚ) * 1 ^ 2 + (b : ℚ) * 1 ^ 2 = (c : ℚ)) ∧
+    ((a : ℚ) * ((a : ℚ) / (c : ℚ) ^ 5) ^ 2 +
+      (b : ℚ) * ((b : ℚ) ^ 2 / (c : ℚ) ^ 5) ^ 2 < (c : ℚ)) := by
+  dsimp only
+  refine ⟨⟨Nat.coprime_self_add_right.mpr hab, Nat.coprime_add_self_right.mpr hab.symm⟩,
+    sum_passes_quadratic_tests a b, by simp, ?_⟩
+  have hc : 0 < ((a + b : ℕ) : ℚ) := by positivity
+  have hq : (a : ℚ) ^ 3 + (b : ℚ) ^ 5 < ((a + b : ℕ) : ℚ) ^ 11 := by
+    exact_mod_cast sum_power_gap ha hb
+  calc
+    (a : ℚ) * ((a : ℚ) / ((a + b : ℕ) : ℚ) ^ 5) ^ 2 +
+        (b : ℚ) * ((b : ℚ) ^ 2 / ((a + b : ℕ) : ℚ) ^ 5) ^ 2 =
+        ((a : ℚ) ^ 3 + (b : ℚ) ^ 5) / ((a + b : ℕ) : ℚ) ^ 10 := by
+          field_simp
+    _ < ((a + b : ℕ) : ℚ) := by
+      apply (div_lt_iff₀ (pow_pos hc 10)).mpr
+      calc
+        (a : ℚ) ^ 3 + (b : ℚ) ^ 5 < ((a + b : ℕ) : ℚ) ^ 11 := hq
+        _ = ((a + b : ℕ) : ℚ) * ((a + b : ℕ) : ℚ) ^ 10 := by ring
+
+end BealLayers

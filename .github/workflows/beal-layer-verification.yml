@@ -31,11 +31,50 @@ jobs:
           lint: 'false'
           use-mathlib-cache: 'false'
           use-github-cache: 'false'
-      - name: Fetch the four Mathlib imports and their dependencies
+      - name: Fetch the pinned Mathlib cache
         working-directory: pinned-env
         run: |
           lean --version
-          lake exe cache get Mathlib.Data.Nat.Prime.Basic Mathlib.Analysis.Real.Sqrt Mathlib.Tactic.LinearCombination Mathlib.Tactic.Ring
+          lake exe cache get
       - name: Check every theorem and its axiom dependencies
         working-directory: pinned-env
         run: python3 ../research/beal-layers/check.py ../research/beal-layers/BealLayers.lean
+      - name: Check out the project checker and the merged parent reductions
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: lefttosolve2/open-math-agents
+          ref: 68f3c33e6d5d0fe08d9ec60cd46f57a9233064e4
+          path: platform
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/
+            /data/catalog.json
+            /data/extra.json
+            /data/extra2.json
+            /data/extra3.json.gz
+            /data/placeholders.json
+            /reductions/BealConjecture.beal_conjecture.R3.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.lean
+      - name: Check out the two submitted files
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 2f781a1067d4c21e52fbe3b2e1f66559b6da81f5
+          path: submission
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H1.lean
+      - name: Run the upstream checker on the exact reduction and proof from the pull request
+        working-directory: platform
+        run: |
+          export OMA_FC="$GITHUB_WORKSPACE/pinned-env"
+          id=BealConjecture.beal_conjecture.R3.H1.R1.H2.R2
+          mkdir -p proofs
+          for file in "reductions/$id.lean" "proofs/$id.H1.lean"; do
+            cp "$GITHUB_WORKSPACE/submission/$file" "$file"
+            verdict="$RUNNER_TEMP/$(basename "$file").json"
+            bash tools/check.sh "$file" "$verdict"
+            python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r["file"],r["verdict"],r["reason"]); assert r["verdict"] == "accepted"' "$verdict"
+          done
