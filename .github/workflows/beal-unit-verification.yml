@@ -1,0 +1,54 @@
+name: Verify the complete Beal unit-input case
+on:
+  push:
+    branches: [beal-unit-verification]
+    paths:
+      - 'research/beal-unit/**'
+      - '.github/workflows/beal-unit-verification.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Check out the Beal corollaries
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: research/beal-unit
+      - name: Check out the source of Mihailescu's theorem
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: cadamcat/catalan-lean4
+          ref: 4bf1f742eb341decbdfc59ec56e1616f4d13e33b
+          path: catalan
+          persist-credentials: false
+      - name: Use the pinned Lean compiler
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: catalan
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'false'
+          use-github-cache: 'false'
+      - name: Fetch the pinned Mathlib
+        working-directory: catalan
+        run: |
+          lean --version
+          lake exe cache get
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 0df444a360eaa60ab8c11dca51a86af692955474
+      - name: Build the complete import closure from source
+        working-directory: catalan
+        env:
+          CATALAN_WORKERS: '3'
+        run: |
+          export CATALAN_SOURCE="$PWD"
+          lake env python3 ../research/beal-unit/build_dependency.py
+      - name: Check both Beal theorems and audit their axioms
+        working-directory: catalan
+        run: |
+          export LEAN_PATH="$PWD/.h3-checked:$(lake env printenv LEAN_PATH)"
+          python3 ../research/beal-unit/check_unit.py ../research/beal-unit/BealUnit.lean
