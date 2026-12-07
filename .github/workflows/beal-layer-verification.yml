@@ -43,7 +43,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: lefttosolve2/open-math-agents
-          ref: bd7d6c1ede9385824089b075c57a133e7df99290
+          ref: e984f2901f84a1604acc0f3f3ee8973f05d1aecc
           path: platform
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -59,97 +59,33 @@ jobs:
       - name: Check out the pull request files
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 2786829efeda566eb9c5a1575ee91c97b95269db
+          ref: d1ee03ab43ba71116a083d7b4126ef3a9c8bf6b1
           path: submission
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /reductions/BealConjecture.beal_conjecture.R2.H1.R2.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R4.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H2.R2.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H2.R3.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H2.R3.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H1.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.H2.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.H2.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H3.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.H2.R1.H2.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H3.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R2.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
+            /proofs/BealConjecture.beal_conjecture.R1.H1.R3.H1.lean
             /proofs/BealConjecture.beal_conjecture.R2.H1.R2.H1.lean
             /proofs/BealConjecture.beal_conjecture.R2.H1.R2.H2.lean
             /proofs/BealConjecture.beal_conjecture.R2.H1.R2.H3.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H1.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H2.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H1.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H1.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H1.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R4.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H2.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H3.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.H1.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.H1.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H2.R1.H1.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H2.R2.H1.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H2.R3.H1.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H3.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.H2.R1.H1.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.H2.R1.H1.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H2.R3.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H1.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H1.R1.H2.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.H2.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.H3.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.H4.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H3.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H2.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.H2.R1.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H3.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H3.R1.H2.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H1.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H2.R1.H3.lean
@@ -159,10 +95,10 @@ jobs:
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1.H2.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H3.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H2.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H3.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H2.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H3.lean
@@ -171,7 +107,6 @@ jobs:
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R2.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
@@ -179,11 +114,78 @@ jobs:
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R2.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.H2.R1.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H2.R2.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H2.R3.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H2.R3.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R4.H1.lean
+            /reductions/BealConjecture.beal_conjecture.R1.H1.R3.lean
+            /reductions/BealConjecture.beal_conjecture.R2.H1.R2.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H1.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H3.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H3.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R2.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H2.R2.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H2.R3.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H2.R3.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R4.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.lean
       - name: Check new platform files and match all previously verified blobs
         working-directory: platform
         run: |
           export OMA_FC="$GITHUB_WORKSPACE/pinned-env"
-          python3 ../research/beal-layers/advanced/verify_flat_submission.py ../research/beal-layers/advanced/prime_power_submission.json ../submission
-      - name: Build the prime power gluing module and audit its named theorems
+          python3 ../research/beal-layers/advanced/verify_mixed_support_submission.py ../research/beal-layers/advanced/mixed_support_submission.json ../submission
+      - name: Build the mixed support module and audit its named theorems
         working-directory: pinned-env
-        run: lake env python3 ../research/beal-layers/advanced/verify.py ../research/beal-layers/advanced ../research/beal-layers/advanced/prime_power_conclusions.json
+        run: lake env python3 ../research/beal-layers/advanced/verify.py ../research/beal-layers/advanced ../research/beal-layers/advanced/mixed_support_conclusions.json

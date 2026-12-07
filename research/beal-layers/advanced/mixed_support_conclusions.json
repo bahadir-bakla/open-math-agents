@@ -1,0 +1,14 @@
+{
+  "BealMixedPrimeSupports": [
+    "BealLayers.LocalGlobal.auxiliary_nonresidue_excludes_power",
+    "BealLayers.LocalGlobal.residue_classes_67_23_exclude_eleventh",
+    "BealLayers.LocalGlobal.progressions_39_6901_exclude_eleventh",
+    "BealLayers.LocalGlobal.support_character_row",
+    "BealLayers.LocalGlobal.rank_two_support_exponents",
+    "BealLayers.LocalGlobal.four_support_eleven_divides",
+    "BealLayers.LocalGlobal.four_support_eleven_impossible",
+    "BealLayers.LocalGlobal.coupled_progressions_local_witnesses",
+    "BealLayers.LocalGlobal.coupled_progressions_incompatible",
+    "BealLayers.LocalGlobal.progressions_899_598_exclude_eleventh"
+  ]
+}
