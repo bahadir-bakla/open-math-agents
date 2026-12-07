@@ -1,0 +1,23 @@
+{
+  "BealChordPrimePeriods": [
+    "BealLayers.LocalGlobal.primitive_chord_geometric_norm_tame",
+    "BealLayers.LocalGlobal.cubic_chord_geometric_norm_tame",
+    "BealLayers.LocalGlobal.cubic_rotated_cofactor_prime_period",
+    "BealLayers.LocalGlobal.chord_geometric_norm_odd",
+    "BealLayers.LocalGlobal.cubic_chord_geometric_period",
+    "BealLayers.LocalGlobal.cubic_chord_geometric_period_six",
+    "BealLayers.LocalGlobal.chord_geometric_height",
+    "BealLayers.LocalGlobal.chord_large_cofactor_odd_prime",
+    "BealLayers.LocalGlobal.signed_large_chord_period",
+    "BealLayers.LocalGlobal.cubic_chords_coprime_output",
+    "BealLayers.LocalGlobal.unramified_cubic_marked_chord_pair",
+    "BealLayers.LocalGlobal.independent_local_root_grid",
+    "BealLayers.LocalGlobal.unramified_cubic_chord_ambiguous_pair",
+    "BealLayers.LocalGlobal.unramified_cubic_chord_support_two",
+    "BealLayers.LocalGlobal.unramified_cubic_chord_union_support",
+    "BealLayers.LocalGlobal.unramified_prime_power_chord_no_high_power",
+    "BealLayers.LocalGlobal.unramified_prime_power_chord_obstruction",
+    "BealLayers.LocalGlobal.unramified_prime_power_chord_order_gcd",
+    "BealLayers.LocalGlobal.unramified_missing_chord_period_obstruction"
+  ]
+}
