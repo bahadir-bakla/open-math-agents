@@ -21,10 +21,10 @@ theorem all_bases_nonunit {a b c i j r : ℕ} (ha : 0 < a) (hb : 0 < b)
     (h : a^i + b^j = c^r) : 1 < a ∧ 1 < b ∧ 1 < c := by
   have ha1 : a ≠ 1 := by
     rintro rfl
-    exact no_unit_input hb hc (by omega) hr (by simpa using h)
+    exact no_unit_input (j:=j) hb hc (by omega) hr (by simpa using h)
   have hb1 : b ≠ 1 := by
     rintro rfl
-    exact no_unit_input ha hc (by omega) hr (by simpa [add_comm] using h)
+    exact no_unit_input (j:=i) ha hc (by omega) hr (by simpa [add_comm] using h)
   have hc1 : c ≠ 1 := by
     rintro rfl
     rw [one_pow] at h
