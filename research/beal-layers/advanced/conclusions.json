@@ -74,5 +74,43 @@
     "BealLayers.cube_sum_quartic_covers",
     "BealLayers.primitive_cubic_quartic_sum",
     "BealLayers.signed_primitive_cubic_quartic"
+  ],
+  "BealRayScale": [
+    "BealLayers.scale_of_overlap_marks",
+    "BealLayers.every_ratio_has_integral_lift",
+    "BealLayers.primitive_lift_iff_unit_scale",
+    "BealLayers.integral_scale_iff_overlap_marks",
+    "BealLayers.lifting_scales_have_congruent_valuations",
+    "BealLayers.scaleCore_valuation",
+    "BealLayers.scaleCore_dvd",
+    "BealLayers.multiply_scale_by_power",
+    "BealLayers.scaleCore_lifts",
+    "BealLayers.all_scales_on_ray",
+    "BealLayers.prime_dvd_scaleCore_iff",
+    "BealLayers.unavoidable_common_prime_iff",
+    "BealLayers.prime_denominator_scale_bound",
+    "BealLayers.prime_denominators_in_interval",
+    "BealLayers.minimal_scales_unbounded_on_every_interval",
+    "BealLayers.overlapShift_spec",
+    "BealLayers.raySeed_lifts",
+    "BealLayers.explicit_scale_classification",
+    "BealLayers.primitive_scale_decision",
+    "BealLayers.companion_scale_covariance",
+    "BealLayers.dilation_determinant",
+    "BealLayers.eigenvector_scale_covariance",
+    "BealLayers.no_continuous_scale_on_interval"
+  ],
+  "BealScaleTwists": [
+    "BealLayers.frey_count_character_sum",
+    "BealLayers.frey_good_trace_character",
+    "BealLayers.frey_trace_under_dilation",
+    "BealLayers.trace_fixed_on_even_scale_family"
+  ],
+  "BealQuarticCubes": [
+    "BealLayers.QuarticCubic.primitive_fourth_sum_no_cube",
+    "BealLayers.QuarticCubic.primitive_fourth_difference_no_cube",
+    "BealLayers.QuarticCubic.signed_primitive_fourth_pair",
+    "BealLayers.no_primitive_cube_fourth_marks",
+    "BealLayers.no_primitive_multiples_of_three_or_four"
   ]
 }
