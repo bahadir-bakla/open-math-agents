@@ -6379,3 +6379,135 @@ theorem shared_cubic_output_three {A B C i j r : ℕ} (ap : 0<A) (bp : 0<B)
   rwa [←pow_mul,←pow_mul,Nat.div_mul_cancel ai,Nat.div_mul_cancel bj]
 
 end BealLayers.LocalGlobal
+
+namespace BealLayers.LocalGlobal
+
+/-- One digit beyond the order of the output determines the exact order of any
+integer representative of a local power root. -/
+theorem multiplicity_of_root_congruence {N p r x : ℕ} (hN : 0 < N) (hp : p.Prime)
+    (hx : x^r ≡ N [MOD p^(N.factorization p + 1)]) :
+    N.factorization p = r * x.factorization p := by
+  let e := N.factorization p
+  have cut : ¬ p^(e+1) ∣ x^r := fun dv => Nat.pow_succ_factorization_not_dvd hN.ne' hp ((hx.dvd_iff dvd_rfl).mp dv)
+  have xnz : x^r ≠ 0 := fun hz => cut (hz ▸ dvd_zero _)
+  have low : e ≤ (x^r).factorization p :=
+    (hp.pow_dvd_iff_le_factorization xnz).mp ((hx.dvd_iff (pow_dvd_pow p (Nat.le_succ e))).mpr
+      ((hp.pow_dvd_iff_le_factorization hN.ne').mpr le_rfl))
+  have high : ¬ e+1 ≤ (x^r).factorization p :=
+    fun h => cut ((hp.pow_dvd_iff_le_factorization xnz).mpr h)
+  have eq : e = (x^r).factorization p := by omega
+  simpa only [e, Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] using eq
+
+theorem power_iff_precision_roots {N r : ℕ} (hN : 0 < N) :
+    (∃ c : ℕ, N = c^r) ↔ ∀ p ∈ N.primeFactors,
+       ∃ x : ℕ, x^r ≡ N [MOD p^(N.factorization p + 1)] := by
+  constructor
+  · rintro ⟨c, rfl⟩ p _
+    exact ⟨c, Nat.ModEq.refl _⟩
+  · intro roots
+    apply (power_iff_factorization hN).2
+    intro p hp
+    obtain ⟨x,hx⟩ := roots p hp
+    exact ⟨x.factorization p, multiplicity_of_root_congruence hN (Nat.prime_of_mem_primeFactors hp) hx⟩
+
+/-- At every lower precision the zero residue passes, even at a prime whose
+order rules out an integer root. -/
+theorem zero_root_below_output_order {N p r k : ℕ} (hN : 0 < N) (hp : p.Prime)
+    (hr : 0 < r) (hk : k ≤ N.factorization p) : 0^r ≡ N [MOD p^k] := by
+  rw [zero_pow hr.ne']
+  exact ((hp.pow_dvd_iff_le_factorization hN.ne').mpr hk).zero_modEq_nat
+
+theorem nonpower_has_precision_witness {N r : ℕ} (hN : 0 < N) (no : ¬∃ c : ℕ, N = c^r) :
+    ∃ p ∈ N.primeFactors, ¬ r ∣ N.factorization p ∧
+      ∀ x : ℕ, ¬ x^r ≡ N [MOD p^(N.factorization p+1)] := by
+  have hm := mt (power_iff_factorization hN).2 no
+  push_neg at hm
+  obtain ⟨p,hp,mark⟩ := hm
+  exact ⟨p,hp,mark,fun x hx => mark ⟨x.factorization p,
+    multiplicity_of_root_congruence hN (Nat.prime_of_mem_primeFactors hp) hx⟩⟩
+
+end BealLayers.LocalGlobal
+
+namespace BealLayers.LocalGlobal
+
+private theorem shared_cubic_small_support_nonpower {A B i j r : ℕ}
+    (ap : 0<A) (bp : 0<B) (co : A.Coprime B) (ai : 3∣i) (bj : 3∣j)
+    (rg : 3≤r) (small : (A^i+B^j).primeFactors.card≤2) :
+    ¬∃ C : ℕ, A^i+B^j=C^r := by
+  rintro ⟨C,e⟩
+  have many := shared_cubic_output_three ap bp co ai bj rg e
+  rw [e, Nat.primeFactors_pow C (by omega : r≠0)] at small
+  omega
+
+/-- The same supporting prime detects failure of an integer and a p-adic
+root. Zero passes at every lower precision, so its first failing modulus
+is exactly q^(v_q(N)+1). -/
+theorem shared_cubic_local_root_obstruction {A B i j r : ℕ}
+    (ap : 0<A) (bp : 0<B) (co : A.Coprime B) (ai : 3∣i) (bj : 3∣j)
+    (rg : 3≤r) (small : (A^i+B^j).primeFactors.card≤2) :
+    let N := A^i+B^j
+    ∃ q ∈ N.primeFactors, q.Prime ∧ q∣N ∧ ¬r∣N.factorization q ∧
+      (∀ k : ℕ, k≤N.factorization q → 0^r ≡ N [MOD q^k]) ∧
+      (∀ x : ℕ, ¬x^r ≡ N [MOD q^(N.factorization q+1)]) ∧
+      (∀ _hp : Fact q.Prime, ¬∃ z : ℤ_[q], (N:ℤ_[q])=z^r) := by
+  let N := A^i+B^j
+  have pos : 0<N := by dsimp [N]; positivity
+  obtain ⟨q,hit,bad,finite⟩ := nonpower_has_precision_witness pos
+    (shared_cubic_small_support_nonpower ap bp co ai bj rg small)
+  have qq := Nat.prime_of_mem_primeFactors hit
+  refine ⟨q,hit,qq,Nat.dvd_of_mem_primeFactors hit,bad,?_,finite,?_⟩
+  · intro k hk
+    exact zero_root_below_output_order pos qq (by omega) hk
+  · rintro hp ⟨z,hz⟩
+    exact bad ⟨z.valuation,multiplicity_of_local_root hz⟩
+
+/-- For a primitive sum with two cubic marks and at most two prime
+divisors, the gcd of all prime orders is one or two. It equals two
+precisely when the output is a square. -/
+theorem shared_cubic_support_order_gcd {A B i j : ℕ} (ap : 0<A) (bp : 0<B)
+    (co : A.Coprime B) (ai : 3∣i) (bj : 3∣j) (small : (A^i+B^j).primeFactors.card≤2) :
+    let N := A^i+B^j
+    let g := N.primeFactors.gcd (fun q => N.factorization q)
+    (g=1 ∨ g=2) ∧ (g=2 ↔ ∃ C : ℕ, N=C^2) := by
+  let N := A^i+B^j
+  let g := N.primeFactors.gcd (fun q => N.factorization q)
+  have pos : 1<N := by
+    have pa := pow_pos ap i
+    have pb := pow_pos bp j
+    dsimp [N]
+    omega
+  have marks (q : ℕ) (hq : q∈N.primeFactors) : g∣N.factorization q := Finset.gcd_dvd hq
+  have smallg : g≤2 := by
+    by_contra! high
+    exact shared_cubic_small_support_nonpower ap bp co ai bj high small
+      ((power_iff_factorization (by omega : 0<N)).mpr marks)
+  obtain ⟨q,qq,qd⟩ := Nat.exists_prime_and_dvd (by omega : N≠1)
+  have nonzero : g≠0 := by
+    intro z
+    have divis := marks q (qq.mem_primeFactors qd (by omega))
+    rw [z,zero_dvd_iff] at divis
+    have positive := qq.factorization_pos_of_dvd (by omega : N≠0) qd
+    omega
+  change (g=1 ∨ g=2) ∧ (g=2 ↔ ∃ C : ℕ, N=C^2)
+  refine ⟨by omega,?_⟩
+  rw [power_iff_factorization (by omega : 0<N)]
+  constructor
+  · intro two q hq
+    exact two ▸ marks q hq
+  · intro all
+    have two : 2∣g := Finset.dvd_gcd_iff.mpr all
+    omega
+
+/-- The maximal order gcd is attained at 1^3+2^3=9. -/
+theorem shared_cubic_order_gcd_two_example :
+    (1:ℕ).Coprime 2 ∧ 1^3+2^3=(9:ℕ) ∧
+      (9:ℕ).primeFactors.card=1 ∧
+      (9:ℕ).primeFactors.gcd (fun q => (9:ℕ).factorization q)=2 := by
+  have pf : (9:ℕ).primeFactors={3} := by
+    rw [show (9:ℕ)=3^2 by decide]
+    exact Nat.primeFactors_prime_pow (by decide) Nat.prime_three
+  have ff : (9:ℕ).factorization 3=2 := by
+    rw [show (9:ℕ)=3^2 by decide,Nat.prime_three.factorization_pow,Finsupp.single_eq_same]
+  exact ⟨by decide,by decide,by simp [pf],by simp [pf,ff]⟩
+
+end BealLayers.LocalGlobal

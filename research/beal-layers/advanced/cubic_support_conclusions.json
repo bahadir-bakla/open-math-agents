@@ -35,6 +35,9 @@
     "BealLayers.LocalGlobal.signed_single_linear_prime_two_norm_primes",
     "BealLayers.LocalGlobal.cubic_single_linear_prime_output_three",
     "BealLayers.LocalGlobal.cubic_output_at_least_three_primes",
-    "BealLayers.LocalGlobal.shared_cubic_output_three"
+    "BealLayers.LocalGlobal.shared_cubic_output_three",
+    "BealLayers.LocalGlobal.shared_cubic_local_root_obstruction",
+    "BealLayers.LocalGlobal.shared_cubic_support_order_gcd",
+    "BealLayers.LocalGlobal.shared_cubic_order_gcd_two_example"
   ]
 }

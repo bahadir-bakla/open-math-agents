@@ -59,7 +59,7 @@ jobs:
       - name: Check out the pull request files
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 9b73114ed18da9057637472d26cde4c3c48a0e7f
+          ref: c4f5dddbce55a94b7cedef4108effb389e2a9181
           path: submission
           persist-credentials: false
           sparse-checkout-cone-mode: false
