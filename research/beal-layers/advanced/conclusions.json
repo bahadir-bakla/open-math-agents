@@ -130,7 +130,14 @@
     "BealLayers.QuinticCubes.unramified_five_unit_golden_cover",
     "BealLayers.QuinticCubes.trace_equals_fifth_mark",
     "BealLayers.QuinticCubes.translated_eisenstein_fifth",
-    "BealLayers.QuinticCubes.translated_quintic_marks"
+    "BealLayers.QuinticCubes.translated_quintic_marks",
+    "BealLayers.QuinticCubes.regular_golden_fifth_coordinates",
+    "BealLayers.QuinticCubes.exact_regular_quintic_norm_split",
+    "BealLayers.QuinticCubes.regular_quintic_residues",
+    "BealLayers.QuinticCubes.signed_cubic_quintic_mass",
+    "BealLayers.QuinticCubes.signed_cubic_quintic_three_primes",
+    "BealLayers.QuinticCubes.first_norm_character_is_attained",
+    "BealLayers.QuinticCubes.signed_cubic_quintic_conductor_bound"
   ],
   "BealCubicOrders": [
     "BealLayers.QuinticCubes.signed_cubic_weighted_exponent_bound",
@@ -154,5 +161,43 @@
     "BealLayers.FourthDifference.signed_primitive_fourth_pair_fifth",
     "BealLayers.FourthDifference.odd_fifth_difference_parameters",
     "BealLayers.FourthDifference.even_fifth_difference_parameters"
+  ],
+  "BealTangent": [
+    "BealLayers.Tangent.transverse_velocities",
+    "BealLayers.Tangent.power_layer_transverse_velocities",
+    "BealLayers.Tangent.radial_line",
+    "BealLayers.Tangent.integral_tangent_basis",
+    "BealLayers.PolynomialMotion.scale_degree_cost",
+    "BealLayers.PolynomialMotion.scale_degree_growth"
+  ],
+  "BealCommonOrders": [
+    "BealLayers.CommonOrders.chord_factorization",
+    "BealLayers.CommonOrders.primitive_order_from_factor",
+    "BealLayers.CommonOrders.signed_common_order",
+    "BealLayers.CommonOrders.plus_prime_marks",
+    "BealLayers.CommonOrders.gap_prime_marks"
+  ],
+  "BealConicOrders": [
+    "BealLayers.GaussianPowers.conic_radical_spectrum",
+    "BealLayers.GaussianPowers.powered_legs_spectrum",
+    "BealLayers.GaussianPowers.conic_exponent_bound",
+    "BealLayers.GaussianPowers.gaussian_conic_eligible_orders",
+    "BealLayers.GaussianPowers.gaussian_conic_composite_count",
+    "BealLayers.GaussianPowers.gaussian_conic_two_prime_orders"
+  ],
+  "BealSeptic": [
+    "BealLayers.SepticDescent.septic_integral_square",
+    "BealLayers.SepticDescent.septic_elliptic_empty",
+    "BealLayers.QuarticSeptic.primitive_fourth_sum_seventh",
+    "BealLayers.QuarticSeptic.signed_fourth_sum_seventh",
+    "BealLayers.PhiSeven.seventh_cyclotomic_seven_square",
+    "BealLayers.PhiSeven.ramified_seventh_difference",
+    "BealLayers.PhiSeven.ramified_seventh_sum",
+    "BealLayers.SepticKlein.klein_elliptic_points",
+    "BealLayers.SepticKlein.klein_quartic_rational_points",
+    "BealLayers.SepticKlein.fermat_seven_signed",
+    "BealLayers.SepticKlein.fermat_last_theorem_seven",
+    "BealLayers.FourthPowerParameters.odd_difference_parameters",
+    "BealLayers.FourthPowerParameters.even_difference_parameters"
   ]
 }
