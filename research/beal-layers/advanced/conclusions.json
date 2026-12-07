@@ -274,5 +274,8 @@
     "BealLayers.Golden.CubeTransfer.ramified_fifths_cube_single_class",
     "BealLayers.Golden.CubeTransfer.signed_fifths_cube_three_chambers",
     "BealLayers.Golden.CubeTransfer.ramified_fifths_deep_golden_root"
+  ],
+  "BealFrobeniusTrace": [
+    "BealLayers.CubicOddSquarefreeFrey.cubic_trace_zero_affine"
   ]
 }
