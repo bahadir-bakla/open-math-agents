@@ -104,7 +104,9 @@
     "BealLayers.frey_count_character_sum",
     "BealLayers.frey_good_trace_character",
     "BealLayers.frey_trace_under_dilation",
-    "BealLayers.trace_fixed_on_even_scale_family"
+    "BealLayers.trace_fixed_on_even_scale_family",
+    "BealLayers.prescribe_quadratic_signs",
+    "BealLayers.prescribe_frey_traces_on_odd_scale_family"
   ],
   "BealQuarticCubes": [
     "BealLayers.QuarticCubic.primitive_fourth_sum_no_cube",
@@ -112,5 +114,45 @@
     "BealLayers.QuarticCubic.signed_primitive_fourth_pair",
     "BealLayers.no_primitive_cube_fourth_marks",
     "BealLayers.no_primitive_multiples_of_three_or_four"
+  ],
+  "BealCubicQuintic": [
+    "BealLayers.PhiFive.fifth_cyclotomic_five_square",
+    "BealLayers.PhiFive.cyclotomic_affine_quartic_empty",
+    "BealLayers.PhiFive.five_times_square_gap",
+    "BealLayers.PhiFive.ramified_fifth_difference_square",
+    "BealLayers.PhiFive.ramified_fifth_pair_even_output",
+    "BealLayers.QuinticCubes.primitive_cube_difference_ramified_quintic_impossible",
+    "BealLayers.QuinticCubes.signed_ramified_cubes_fifth",
+    "BealLayers.QuinticCubes.unramified_trace_five_impossible",
+    "BealLayers.QuinticCubes.unramified_five_cube_difference_impossible",
+    "BealLayers.QuinticCubes.signed_cubes_fifth_factors_coprime_fifteen",
+    "BealLayers.QuinticCubes.signed_cubes_fifth_coprime_fifteen",
+    "BealLayers.QuinticCubes.unramified_five_unit_golden_cover",
+    "BealLayers.QuinticCubes.trace_equals_fifth_mark",
+    "BealLayers.QuinticCubes.translated_eisenstein_fifth",
+    "BealLayers.QuinticCubes.translated_quintic_marks"
+  ],
+  "BealCubicOrders": [
+    "BealLayers.QuinticCubes.signed_cubic_weighted_exponent_bound",
+    "BealLayers.QuinticCubes.positive_cubic_two_prime_marks",
+    "BealLayers.QuinticCubes.positive_cubic_global_bounds",
+    "BealLayers.QuinticCubes.positive_cubic_global_linear_mark",
+    "BealLayers.QuinticCubes.all_cubic_exponent_spectrum",
+    "BealLayers.QuinticCubes.cubic_exponent_bound_by_base",
+    "BealLayers.QuinticCubes.cubic_requires_large_prime"
+  ],
+  "BealFourthFifth": [
+    "BealLayers.Dirichlet.solution",
+    "BealLayers.Dirichlet.FLT5.flt_five_int",
+    "BealLayers.QuarticQuintic.quartic_quintic_curve_empty",
+    "BealLayers.QuarticQuintic.primitive_fourth_sum_no_fifth",
+    "BealLayers.QuarticQuintic.signed_fourth_sum_no_fifth",
+    "BealLayers.FourthDifference.ramified_twice_fifth",
+    "BealLayers.FourthDifference.no_double_tenth_fifth",
+    "BealLayers.FourthDifference.no_sixteen_tenth_fifth",
+    "BealLayers.FourthDifference.primitive_fourth_difference_no_fifth",
+    "BealLayers.FourthDifference.signed_primitive_fourth_pair_fifth",
+    "BealLayers.FourthDifference.odd_fifth_difference_parameters",
+    "BealLayers.FourthDifference.even_fifth_difference_parameters"
   ]
 }
