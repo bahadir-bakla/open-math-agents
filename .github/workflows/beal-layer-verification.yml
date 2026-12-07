@@ -43,7 +43,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: lefttosolve2/open-math-agents
-          ref: e984f2901f84a1604acc0f3f3ee8973f05d1aecc
+          ref: 137e4b16c8e7db8822ebf9c3d9e247e25461f9b5
           path: platform
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -59,12 +59,13 @@ jobs:
       - name: Check out the pull request files
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: d1ee03ab43ba71116a083d7b4126ef3a9c8bf6b1
+          ref: fac2d8bfb4151941fdbff09289c62d4b92b9969b
           path: submission
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /proofs/BealConjecture.beal_conjecture.R1.H1.R3.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R1.H1.R3.H3.lean
             /proofs/BealConjecture.beal_conjecture.R2.H1.R2.H1.lean
             /proofs/BealConjecture.beal_conjecture.R2.H1.R2.H2.lean
             /proofs/BealConjecture.beal_conjecture.R2.H1.R2.H3.lean
@@ -185,7 +186,7 @@ jobs:
         working-directory: platform
         run: |
           export OMA_FC="$GITHUB_WORKSPACE/pinned-env"
-          python3 ../research/beal-layers/advanced/verify_mixed_support_submission.py ../research/beal-layers/advanced/mixed_support_submission.json ../submission
-      - name: Build the mixed support module and audit its named theorems
+          python3 ../research/beal-layers/advanced/verify_character_submission.py ../research/beal-layers/advanced/character_submission.json ../submission
+      - name: Build the character reconstruction module and audit its named theorems
         working-directory: pinned-env
-        run: lake env python3 ../research/beal-layers/advanced/verify.py ../research/beal-layers/advanced ../research/beal-layers/advanced/mixed_support_conclusions.json
+        run: lake env python3 ../research/beal-layers/advanced/verify.py ../research/beal-layers/advanced ../research/beal-layers/advanced/character_conclusions.json
