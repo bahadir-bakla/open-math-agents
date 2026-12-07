@@ -43,7 +43,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: lefttosolve2/open-math-agents
-          ref: 68f3c33e6d5d0fe08d9ec60cd46f57a9233064e4
+          ref: bd7d6c1ede9385824089b075c57a133e7df99290
           path: platform
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -54,16 +54,17 @@ jobs:
             /data/extra2.json
             /data/extra3.json.gz
             /data/placeholders.json
-            /reductions/BealConjecture.beal_conjecture.R3.lean
-            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.lean
+            /reductions/BealConjecture.beal_conjecture*.lean
+            /proofs/BealConjecture.beal_conjecture*.lean
       - name: Check out the pull request files
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 580ff4d720114ef4fc3db46dc39e793ca91c265b
+          ref: 2786829efeda566eb9c5a1575ee91c97b95269db
           path: submission
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /reductions/BealConjecture.beal_conjecture.R2.H1.R2.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.lean
@@ -111,6 +112,9 @@ jobs:
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
+            /proofs/BealConjecture.beal_conjecture.R2.H1.R2.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R2.H1.R2.H2.lean
+            /proofs/BealConjecture.beal_conjecture.R2.H1.R2.H3.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H1.lean
@@ -179,7 +183,7 @@ jobs:
         working-directory: platform
         run: |
           export OMA_FC="$GITHUB_WORKSPACE/pinned-env"
-          python3 ../research/beal-layers/advanced/verify_gluing_submission.py ../research/beal-layers/advanced/chord_period_submission.json ../submission
-      - name: Build the chord prime period module and audit its named theorems
+          python3 ../research/beal-layers/advanced/verify_flat_submission.py ../research/beal-layers/advanced/prime_power_submission.json ../submission
+      - name: Build the prime power gluing module and audit its named theorems
         working-directory: pinned-env
-        run: lake env python3 ../research/beal-layers/advanced/verify.py ../research/beal-layers/advanced ../research/beal-layers/advanced/chord_period_conclusions.json
+        run: lake env python3 ../research/beal-layers/advanced/verify.py ../research/beal-layers/advanced ../research/beal-layers/advanced/prime_power_conclusions.json
