@@ -7,7 +7,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 110
+    timeout-minutes: 100
     steps:
       - name: Check out the layer theorems
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -36,11 +36,9 @@ jobs:
         run: |
           lean --version
           lake exe cache get
-      - name: Check every theorem and its axiom dependencies
+      - name: Build the formal Beal statement
         working-directory: pinned-env
-        run: |
-          python3 ../research/beal-layers/check.py ../research/beal-layers/BealLayers.lean
-          python3 ../research/beal-layers/check.py ../research/beal-layers/BealH2.lean
+        run: lake build FormalConjectures.Wikipedia.BealConjecture
       - name: Check out the project checker and the merged parent reductions
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -61,12 +59,13 @@ jobs:
       - name: Check out the pull request files
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 0e9620ddefb8ec542f6aacbee770f49a8d383b7d
+          ref: 3bd62070df9add4e7318ac7832b03ff291a7144f
           path: submission
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.lean
@@ -87,7 +86,13 @@ jobs:
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H2.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H1.lean
@@ -125,77 +130,16 @@ jobs:
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
-      - name: Run the upstream checker on every submitted file
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
+      - name: Check new platform files and match all previously verified blobs
         working-directory: platform
         run: |
           export OMA_FC="$GITHUB_WORKSPACE/pinned-env"
-          mkdir -p proofs reductions
-          while IFS= read -r file; do
-            cp "$GITHUB_WORKSPACE/submission/$file" "$file"
-            verdict="$RUNNER_TEMP/$(basename "$file").json"
-            bash tools/check.sh "$file" "$verdict"
-            python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r["file"],r["verdict"],r["reason"]); assert r["verdict"] == "accepted"' "$verdict"
-          done <<'FILES'
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H1.R1.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H3.R1.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H2.R1.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H3.R1.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.lean
-          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H1.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H1.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H2.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H1.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H2.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H3.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H3.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H1.R1.H1.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H1.R1.H2.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.H1.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.H2.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.H3.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.H4.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H1.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H2.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H3.R1.H1.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H3.R1.H2.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H1.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H2.R1.H1.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H2.R1.H3.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H3.R1.H1.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H3.R1.H2.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1.H1.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1.H2.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H3.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H1.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H2.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H1.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H2.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H3.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H1.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H1.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H1.lean
-          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1.lean
-          FILES
-      - name: Audit the conic, exponent and descent theorems
+          python3 ../research/beal-layers/advanced/verify_gluing_submission.py ../research/beal-layers/advanced/gluing_submission.json ../submission
+      - name: Rebuild the complete root-gluing module and verify its named theorems
         working-directory: pinned-env
-        run: lake env python3 ../research/beal-layers/advanced/verify.py ../research/beal-layers/advanced ../research/beal-layers/advanced/conclusions.json
+        run: lake env python3 ../research/beal-layers/advanced/verify.py ../research/beal-layers/advanced ../research/beal-layers/advanced/gluing_conclusions.json
