@@ -2760,3 +2760,453 @@ theorem fermat_last_theorem_seven : FermatLastTheoremFor 7 := by
     (by exact_mod_cast an) (by exact_mod_cast bn) (by exact_mod_cast cn) (by exact_mod_cast h)
 
 end BealLayers.SepticKlein
+
+namespace BealLayers.SepticDescent
+open UnitReduction
+
+theorem totally_positive_septic_unit_square {e:O} (unit:IsUnit e)
+    (e0:0<F.ev e) (e1:0<F.cycle.ev e) (e2:0<F.cycle.cycle.ev e) :
+    ∃w:O, e=w^2 := by
+  have np : 0<O.N e := by exact_mod_cast (show (0:ℝ)<O.N e by rw [norm_embeddings F]; positivity)
+  have nu := O.norm_of_unit unit
+  have nne : O.N e=1 := by omega
+  obtain ⟨w,eq|eq|eq|eq⟩ := positive_unit_classes unit nne
+  · exact ⟨w,eq⟩
+  all_goals exfalso; obtain ⟨rl,ru,sl,su,tl,tu⟩ := limits
+  · rw [eq,map_mul,map_mul,map_pow,ev_u1,ev_u2] at e0
+    exact (not_lt_of_ge (mul_nonpos_of_nonpos_of_nonneg
+      (mul_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith)) (sq_nonneg _))) e0
+  · rw [eq,map_mul,map_mul,map_pow,ev_u0,ev_u2] at e0
+    exact (not_lt_of_ge (mul_nonpos_of_nonpos_of_nonneg
+      (mul_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith)) (sq_nonneg _))) e0
+  · rw [eq,map_mul,map_mul,map_pow,ev_u0,ev_u1] at e1
+    change 0<(1+F.s)*(1+F.t)*(F.cycle.ev w)^2 at e1
+    exact (not_lt_of_ge (mul_nonpos_of_nonpos_of_nonneg
+      (mul_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith)) (sq_nonneg _))) e1
+
+end BealLayers.SepticDescent
+
+namespace BealLayers.SepticDescent.SquareTransfer
+open UnitReduction
+
+def zetaTrace : O := ⟨1,0,0⟩
+
+def realFactor (x y:ℤ) : O :=
+  (x:O)^2+zetaTrace*(x:O)*y+(y:O)^2
+
+private def cyc (x y:ℤ) := x^6-x^5*y+x^4*y^2-x^3*y^3+x^2*y^4-x*y^5+y^6
+
+private theorem seventh_split {x y z:ℤ} (cp:IsCoprime x y) (nz:z≠0) (eq:x^7+y^7=z^2) :
+    ∃ a b:ℤ,x+y=a^2 ∧ cyc x y=b^2 ∧ IsCoprime (7*(x*y)) (cyc x y) := by
+  have un : ¬(7:ℤ)∣x+y := fun h => PhiSeven.ramified_seventh_sum cp h nz eq
+  have cf : IsCoprime (7:ℤ) (x+y) := Int.isCoprime_iff_nat_coprime.mpr
+    ((by decide : Nat.Prime 7).coprime_iff_not_dvd.mpr (fun h => un (Int.natAbs_dvd_natAbs.mp h)))
+  have ly : IsCoprime (x+y) y := by obtain ⟨a,b,ab⟩ := cp;exact ⟨a,b-a,by linear_combination ab⟩
+  have fc : IsCoprime (7:ℤ) (cyc x y) := by
+    obtain ⟨a,b,ab⟩ := cf.pow_right (n:=6)
+    exact ⟨a+b*x*y*(x^4+2*x^3*y+3*x^2*y^2+2*x*y^3+y^4),b,by dsimp [cyc];linear_combination ab⟩
+  have lf : IsCoprime (x+y) (cyc x y) := by
+    obtain ⟨a,b,ab⟩ := cf.symm.mul_right (ly.pow_right (n:=6))
+    exact ⟨a-b*(x^5-2*x^4*y+3*x^3*y^2-4*x^2*y^3+5*x*y^4-6*y^5),b,by dsimp [cyc];linear_combination ab⟩
+  have cx (a b:ℤ) (co:IsCoprime a b) : IsCoprime a (cyc a b) := by
+    obtain ⟨s,t,st⟩ := co.pow_right (n:=6)
+    exact ⟨s-t*(a^5-a^4*b+a^3*b^2-a^2*b^3+a*b^4-b^5),t,by dsimp [cyc];linear_combination st⟩
+  have cy : IsCoprime y (cyc x y) := by convert cx y x cp.symm using 1;dsimp [cyc];ring
+  have fac : (x+y)*cyc x y=z^2 := by dsimp [cyc];linear_combination eq
+  obtain ⟨a,ha⟩ := Int.sq_of_isCoprime lf fac
+  obtain ⟨b,hb⟩ := Int.sq_of_isCoprime lf.symm ((mul_comm ..).trans fac)
+  have fp : 0≤cyc x y := by
+    have e : 2*cyc x y=x^6+y^6+(x-y)^2*(x^4+x^2*y^2+y^4) := by dsimp [cyc];ring
+    have h : 0≤x^6+y^6+(x-y)^2*(x^4+x^2*y^2+y^4) := by positivity
+    omega
+  have lp : 0≤x+y := by by_contra! n;exact (sq_pos_of_ne_zero nz).not_ge (fac ▸ mul_nonpos_of_nonpos_of_nonneg n.le fp)
+  refine ⟨a,b,?_,?_,fc.mul_left ((cx x y cp).mul_left cy)⟩
+  · rcases ha with h|h <;> nlinarith only [lp,h,sq_nonneg a]
+  · rcases hb with h|h <;> nlinarith only [fp,h,sq_nonneg b]
+
+private theorem real_norm (x y:ℤ) : O.N (realFactor x y)=cyc x y := by
+  simp [O.N,normForm,realFactor,zetaTrace,cyc,sq,mulCoord];ring
+
+private theorem seventh_factor_unit {x y:ℤ} {b:ℤ} (cop:IsCoprime (7*(x*y)) (cyc x y)) (sq:cyc x y=b^2) :
+    ∃(e:Oˣ)(v:O),realFactor x y=(e:O)*v^2 := by
+  let α:=realFactor x y
+  have fac : α*(O.sigma α*O.sigma (O.sigma α))=(b:O)^2 := by
+    rw [←mul_assoc,O.norm_product,real_norm,sq,Int.cast_pow]
+  have cb := cop.map (Int.castRingHom O)
+  have rel (u:O) (nn:O.N (zetaTrace-u)=7 ∨ O.N (zetaTrace-u)= -7) :
+      IsRelPrime α ((x:O)^2+u*x*y+(y:O)^2) := by
+    intro d da db
+    have dF : d∣((cyc x y:ℤ):O) := by rw [←real_norm,←O.norm_product];exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_left da _) _
+    have din : d∣(zetaTrace-u)*(x*y:O) := by
+      convert dvd_sub da db using 1
+      dsimp [α,realFactor];ring
+    have xy : IsCoprime d (x*y:O) := by
+      have cc : IsCoprime ((cyc x y:ℤ):O) (x*y:O) := by
+        have c7 : IsCoprime (7*(x*y):O) ((cyc x y:ℤ):O) := by simpa using cb
+        exact c7.of_mul_left_right.symm
+      exact cc.of_isCoprime_of_dvd_left dF
+    have du := xy.dvd_of_dvd_mul_right din
+    have dn : d∣(O.N (zetaTrace-u):O) := O.norm_product _ ▸ dvd_mul_of_dvd_left (dvd_mul_of_dvd_left du _) _
+    have d7 : d∣(7:O) := by rcases nn with h|h <;> simpa [h] using dn
+    exact cb.isRelPrime (by simpa using dvd_mul_of_dvd_left d7 (x*y:O)) (by simpa using dF)
+  have c1 : IsRelPrime α (O.sigma α) := by
+    simpa [α,realFactor] using rel (O.sigma zetaTrace) (by decide)
+  have c2 : IsRelPrime α (O.sigma (O.sigma α)) := by
+    simpa [α,realFactor] using rel (O.sigma (O.sigma zetaTrace)) (by decide)
+  let := UniqueFactorizationMonoid.toGCDMonoid O
+  obtain ⟨v,e,he⟩ := exists_associated_pow_of_mul_eq_pow (gcd_isUnit_iff_isRelPrime.mpr (c1.mul_right c2)) fac
+  exact ⟨e,v,he.symm.trans (mul_comm ..)⟩
+
+private theorem septic_factor_positive {x y:ℤ} (nz:x≠0 ∨ y≠0) (f:Frame) (lo: -2<f.r) (hi:f.r<2) :
+    0<f.ev (realFactor x y) := by
+  have mass : 0<(x:ℝ)^2+(y:ℝ)^2 := by
+    rcases nz with h|h
+    · nlinarith only [sq_pos_of_ne_zero (show (x:ℝ)≠0 by exact_mod_cast h),sq_nonneg (y:ℝ)]
+    · nlinarith only [sq_pos_of_ne_zero (show (y:ℝ)≠0 by exact_mod_cast h),sq_nonneg (x:ℝ)]
+  have pos := mul_pos (mul_pos (show 0<2+f.r by linarith) (show 0<2-f.r by linarith)) mass
+  rw [realFactor,map_add,map_add,map_pow,map_pow,map_mul,map_mul,map_intCast,map_intCast]
+  have val : f.ev zetaTrace=f.r := by simp [Frame.ev,zetaTrace]
+  rw [val]
+  nlinarith only [pos,sq_nonneg (2*(x:ℝ)+f.r*y),sq_nonneg (2*(y:ℝ)+f.r*x)]
+
+private theorem residues_square {x y a b:ℤ} (cp:IsCoprime x y)
+    (h:x+y=a^2) (f:cyc x y=b^2) :
+    (x%4=1 ∧ y%4=0) ∨ (y%4=1 ∧ x%4=0) := by
+  have pp : ¬(4*(x:ZMod 8)=0 ∧ 4*(y:ZMod 8)=0) := by
+    have even (u:ℤ) (h:4*(u:ZMod 8)=0) : (2:ℤ)∣u := by
+      obtain ⟨k,hk⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd (4*u) 8).mp (by push_cast;exact h)
+      exact ⟨k,by norm_num at hk;omega⟩
+    exact fun p => (show ¬IsUnit (2:ℤ) by decide) (cp.isRelPrime (even x p.1) (even y p.2))
+  have e1:=congrArg (fun n:ℤ => (n:ZMod 8)) h
+  have e2:=congrArg (fun n:ℤ => (n:ZMod 8)) f
+  dsimp [cyc] at e2
+  push_cast at e1 e2
+  have cert : ∀ x y a b:ZMod 8, ¬(4*x=0 ∧ 4*y=0) → x+y=a^2 →
+      x^6-x^5*y+x^4*y^2-x^3*y^3+x^2*y^4-x*y^5+y^6=b^2 → (2*x=2 ∧ 2*y=0) ∨ (2*y=2 ∧ 2*x=0) := by decide +kernel
+  have rem (u v:ℤ) (h:2*(u:ZMod 8)=2*(v:ZMod 8)) : u%4=v%4 := by
+    obtain ⟨k,hk⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd (2*(u-v)) 8).mp (by push_cast;linear_combination h)
+    norm_num at hk
+    omega
+  rcases cert x y a b pp e1 e2 with ⟨a,b⟩|⟨a,b⟩
+  · left;exact ⟨rem x 1 (by simpa using a),rem y 0 (by simpa using b)⟩
+  · right;exact ⟨rem y 1 (by simpa using a),rem x 0 (by simpa using b)⟩
+
+
+theorem two_dvd_square {v:O} (h:(2:O)∣v^2) : (2:O)∣v := by
+  obtain ⟨w,hw⟩ := h
+  have gn := congrArg O.N hw
+  rw [sq,O.norm_multiply,O.norm_multiply,show O.N (2:O)=8 by decide] at gn
+  have dv := (show Prime (2:ℤ) by norm_num).dvd_of_dvd_pow (n:=2) (show (2:ℤ)∣(O.N v)^2 from ⟨4*O.N w,by linear_combination gn⟩)
+  have ff := (ZMod.intCast_zmod_eq_zero_iff_dvd (O.N v) 2).mpr dv
+  simp only [O.N,normForm,Int.cast_add,Int.cast_sub,Int.cast_mul,Int.cast_pow,Int.cast_ofNat] at ff
+  have loc : ∀ a b c:ZMod 2, normForm a b c=0 → a=0 ∧ b=0 ∧ c=0 := by decide
+  obtain ⟨a,b,c⟩ := loc v.a v.b v.c ff
+  obtain ⟨i,hi⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd v.a 2).mp a
+  obtain ⟨j,hj⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd v.b 2).mp b
+  obtain ⟨k,hk⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd v.c 2).mp c
+  refine ⟨⟨i,j,k⟩,?_⟩
+  ext <;> simp [mulCoord] <;> omega
+
+/-- Reduce a primitive signed seventh sum to a coprime square norm factor
+and a forced singular residue class of the linear factor at two. -/
+theorem signed_sevenths_square_real
+
+    {x y z:ℤ} (cp:IsCoprime x y) (nz:z≠0) (eq:x^7+y^7=z^2) :
+    ∃t:O, realFactor x y=t^2 ∧ (2:O)∣t-1 ∧ ((x%4=1∧y%4=0)∨(y%4=1∧x%4=0)) := by
+  obtain ⟨a,b,h,f,co⟩ := seventh_split cp nz eq
+  obtain ⟨e,v,ev⟩ := seventh_factor_unit co f
+  have ne : x≠0 ∨ y≠0 := by by_contra! bad;rw [bad.1,bad.2] at eq;exact (pow_ne_zero 2 nz) (by simpa using eq.symm)
+  have pos (f:Frame) (lo: -2<f.r) (hi:f.r<2) : 0<f.ev (e:O) := by
+    have p := septic_factor_positive ne f lo hi
+    rw [ev,map_mul,map_pow] at p
+    exact pos_of_mul_pos_left p (sq_nonneg _)
+  obtain ⟨r,s,t,u,vv,w⟩ := limits
+  have er := pos F (by linarith) (by linarith)
+  have es := pos F.cycle (show -2<F.s by linarith) (show F.s<2 by linarith)
+  have et := pos F.cycle.cycle (show -2<F.t by linarith) (show F.t<2 by linarith)
+  obtain ⟨c,hc⟩ := totally_positive_septic_unit_square e.isUnit er es et
+  have power : realFactor x y=(c*v)^2 := by rw [ev,hc];ring
+  have rem := residues_square cp h f
+  have evenF (X Y:ℤ) (xm:X%4=1) (ym:Y%4=0) : (2:O)∣realFactor X Y-1 := by
+    have xx : X=1+4*(X/4) := by omega
+    have yy : Y=4*(Y/4) := by omega
+    let a:O:=((X/4:ℤ):O)
+    let b:O:=((Y/4:ℤ):O)
+    have eX : (X:O)=1+4*a := by dsimp [a];exact_mod_cast xx
+    have eY : (Y:O)=4*b := by dsimp [b];exact_mod_cast yy
+    refine ⟨4*a+8*a^2+2*zetaTrace*b+8*zetaTrace*a*b+8*b^2,?_⟩
+    rw [realFactor,eX,eY];ring
+  have eF : (2:O)∣realFactor x y-1 := by
+    rcases rem with ⟨xl,yl⟩|⟨yl,xl⟩
+    · exact evenF x y xl yl
+    · rw [show realFactor x y=realFactor y x by dsimp [realFactor];ring]; exact evenF y x yl xl
+  refine ⟨c*v,power,?_,rem⟩
+  apply two_dvd_square
+  rw [power] at eF
+  convert dvd_sub eF (dvd_mul_right (2:O) (c*v-1)) using 1 <;> ring
+
+end BealLayers.SepticDescent.SquareTransfer
+
+namespace BealLayers.SepticDescent.SquareTransfer
+
+def ram : O := 4-zetaTrace^2
+
+private theorem ram7 : O.N ram=7 := by decide
+
+private theorem ram_dvd_seven : ram∣(7:O) := by
+  have e:= O.norm_product ram
+  rw [ram7] at e
+  exact ⟨O.sigma ram*O.sigma (O.sigma ram),by rw [←mul_assoc];exact e.symm⟩
+
+private theorem unit_of_norm {a:O} (h:IsUnit (O.N a)) : IsUnit a := by
+  apply isUnit_of_dvd_unit (show a∣(O.N a:O) from ⟨O.sigma a*O.sigma (O.sigma a),by rw [←mul_assoc,O.norm_product]⟩)
+  exact h.map (Int.castRingHom O)
+
+private theorem ram_prime : Prime ram := by
+  apply irreducible_iff_prime.mp
+  apply irreducible_iff.mpr
+  refine ⟨?_,?_⟩
+  · rintro ⟨v,hv⟩
+    have n : O.N ram*O.N (↑v⁻¹:O)=1 := by rw [←O.norm_multiply,←hv,Units.mul_inv];decide
+    rw [ram7] at n;omega
+  · intro a b h
+    have e:=congrArg O.N h
+    rw [ram7,O.norm_multiply] at e
+    exact ((Nat.prime_iff_prime_int.mp (by decide : Nat.Prime 7)).irreducible.isUnit_or_isUnit e).imp unit_of_norm unit_of_norm
+
+theorem cd_coprime {C D t:O} {x y k:ℤ} (cp:IsCoprime x y) (seven:¬(7:ℤ)∣x+y)
+    (c0:C≠0) (yk:y=4*k) (prod:C*D= -ram*(k:O)^2) (diff:C-D=t)
+    (power:t^2=(x:O)^2+zetaTrace*x*y+(y:O)^2) : IsRelPrime C D := by
+  apply (UniqueFactorizationMonoid.isRelPrime_iff_no_prime_factors c0).mpr
+  intro p pC pD pr
+  have irr := pr.irreducible
+  have pt : p∣t := diff ▸ dvd_sub pC pD
+  have pA := (dvd_pow pt (by decide : (2:ℕ)≠0)).trans (dvd_of_eq power)
+  have dvd : p∣ram*(k:O)^2 := by
+    have m := prod ▸ dvd_mul_of_dvd_left pC D
+    simpa only [neg_mul,dvd_neg] using m
+  rcases pr.dvd_mul.mp dvd with rb|kk
+  · have p7 := rb.trans ram_dvd_seven
+    have pr3 : p∣zetaTrace-2 := rb.trans ⟨zetaTrace-zetaTrace^2,by decide⟩
+    have pq : p∣(x+y:O)^2 := by
+      convert dvd_sub pA (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left pr3 (x:O)) (y:O)) using 1
+      ring
+    have lin := pr.dvd_of_dvd_pow pq
+    have ci : IsCoprime (7:ℤ) (x+y) := Int.isCoprime_iff_nat_coprime.mpr
+      ((by decide : Nat.Prime 7).coprime_iff_not_dvd.mpr (fun h => seven (Int.natAbs_dvd_natAbs.mp h)))
+    have cg := ci.map (Int.castRingHom O)
+    exact irr.not_isUnit (cg.isRelPrime (by simpa using p7) (by simpa using lin))
+  · have pk := pr.dvd_of_dvd_pow kk
+    have py : p∣(y:O) := by rw [yk,Int.cast_mul]; exact dvd_mul_of_dvd_right pk _
+    have px : p∣(x:O)^2 := by
+      convert dvd_sub (dvd_sub pA (dvd_pow py (by decide : (2:ℕ)≠0))) (dvd_mul_of_dvd_right py (zetaTrace*x)) using 1
+      ring
+    exact irr.not_isUnit ((cp.map (Int.castRingHom O)).isRelPrime (pr.dvd_of_dvd_pow px) py)
+
+private theorem unramified_factor_vectors {F H:O} {x y k:ℤ} (yk:y=4*k) (kn:k≠0)
+    (cop:IsRelPrime F H) (prod:F*H=(k:O)^2)
+    (sum:F-ram*H=(x:O)+2*zetaTrace*k) :
+    ∃ (e:Oˣ) (U V:O), (x:O)=(e:O)*(U^2-V^2) ∧
+      (y:O)=(e:O)*(2*U*V+zetaTrace*V^2) := by
+  let := UniqueFactorizationMonoid.toGCDMonoid O
+  obtain ⟨u,e,eu⟩ := exists_associated_pow_of_mul_eq_pow (gcd_isUnit_iff_isRelPrime.mpr cop) prod
+  have uk : u^2∣(k:O)^2 := by
+    refine ⟨(e:O)*H,?_⟩
+    rw [←prod,←eu]; ring
+  obtain ⟨l,ul⟩ := (UniqueFactorizationMonoid.pow_dvd_pow_iff_dvd (by decide : 2≠0)).mp uk
+  let j : O := (↑e⁻¹:O)*l
+  have kj : (k:O)=(e:O)*u*j := by
+    rw [ul]; dsimp [j]
+    calc u*l = ((e:O)*(↑e⁻¹:O))*(u*l) := by simp
+         _ = _ := by ring
+  have f0 : F≠0 := by
+    intro z; have nk : (k:O)≠0 := by exact_mod_cast kn
+    exact (pow_ne_zero 2 nk) (by simpa [z] using prod.symm)
+  have hh : H=(e:O)*j^2 := by
+    apply mul_left_cancel₀ f0
+    rw [prod,kj,←eu];ring
+  have rel : zetaTrace^2-4= -ram := by dsimp [ram];ring
+  refine ⟨e,u-zetaTrace*j,2*j,?_,?_⟩
+  · rw [←eu,hh,kj] at sum
+    linear_combination -sum-(e:O)*j^2*rel
+  · rw [yk,Int.cast_mul,kj];ring
+
+/-- A primitive square-output solution with the normalized local square
+class yields an integral cyclotomic square up to a real cyclotomic unit. -/
+theorem septic_square_associated_vectors {x y:ℤ} {t:O} (cp:IsCoprime x y)
+    (seven:¬(7:ℤ)∣x+y) (yn:y≠0) (xm:x%4=1) (ym:y%4=0)
+    (mark:realFactor x y=t^2) (tmod:(2:O)∣t-1) :
+    ∃ (e:Oˣ) (U V:O), (x:O)=(e:O)*(U^2-V^2) ∧
+      (y:O)=(e:O)*(2*U*V+zetaTrace*V^2) := by
+  obtain ⟨k,yk⟩ : ∃k:ℤ,y=4*k := ⟨y/4,by omega⟩
+  obtain ⟨l,xl⟩ : ∃l:ℤ,x=1+4*l := ⟨x/4,by omega⟩
+  obtain ⟨h,th⟩ := tmod
+  have kn : k≠0 := fun z => yn (by rw [yk,z,mul_zero])
+  let m : O := (x:O)+2*zetaTrace*k
+  let C : O := 1+2*(l:O)+zetaTrace*k+h
+  let D := C-t
+  have plus : C+D=m := by dsimp [D,C,m];rw [xl];push_cast;linear_combination -th
+  have diff : C-D=t := by dsimp [D];ring
+  have power : t^2=(x:O)^2+zetaTrace*x*y+(y:O)^2 := mark.symm
+  have prod : C*D= -ram*(k:O)^2 := by
+    have ds : 4*(C*D)=(C+D)^2-(C-D)^2 := by ring
+    rw [plus,diff,power] at ds
+    dsimp [m] at ds
+    rw [yk] at ds
+    push_cast at ds
+    apply mul_left_cancel₀ (show (4:O)≠0 by norm_num)
+    dsimp [ram];linear_combination ds
+  have rn := ram_prime.ne_zero
+  have nz : C*D≠0 := by
+    rw [prod];exact mul_ne_zero (neg_ne_zero.mpr rn) (pow_ne_zero _ (by exact_mod_cast kn))
+  have co := cd_coprime cp seven (left_ne_zero_of_mul nz) yk prod diff power
+  have markRam : ram∣C*D := ⟨-(k:O)^2,by rw [prod];ring⟩
+  rcases ram_prime.dvd_mul.mp markRam with cm|dm
+  · obtain ⟨E,cE⟩ := cm
+    have p : D*(-E)=(k:O)^2 := by apply mul_left_cancel₀ rn;rw [cE] at prod;linear_combination -prod
+    have co' : IsRelPrime D (-E) := (co.symm.of_dvd_right (cE ▸ dvd_mul_left E ram)).neg_right
+    apply unramified_factor_vectors yk kn co' p
+    linear_combination plus-cE
+  · obtain ⟨E,dE⟩ := dm
+    have p : C*(-E)=(k:O)^2 := by apply mul_left_cancel₀ rn;rw [dE] at prod;linear_combination -prod
+    have co' : IsRelPrime C (-E) := (co.of_dvd_right (dE ▸ dvd_mul_left E ram)).neg_right
+    apply unramified_factor_vectors yk kn co' p
+    linear_combination plus-dE
+
+end BealLayers.SepticDescent.SquareTransfer
+
+namespace BealLayers.SepticDescent.SquareTransfer
+open UnitReduction
+
+private theorem chi_unit : IsUnit zetaTrace := isUnit_iff_exists_inv.mpr
+  ⟨O.sigma zetaTrace*O.sigma (O.sigma zetaTrace),by decide⟩
+
+private def residue (u:O) (a b c:ZMod 4) : Prop :=
+  let p := mulCoord a b c a b c
+  let q := mulCoord b c a b c a
+  let r := mulCoord c a b c a b
+  mulCoord (u.a:ZMod 4) u.b u.c p q r= -1 ∧
+  mulCoord (u.b:ZMod 4) u.c u.a q r p= -1 ∧
+  mulCoord (u.c:ZMod 4) u.a u.b r p q= -1
+
+private instance (u:O) (a b c:ZMod 4) : Decidable (residue u a b c) := by unfold residue;infer_instance
+
+private theorem square_image (u w:O) (h:(4:O)∣u*w^2-1) : residue u w.a w.b w.c := by
+  obtain ⟨d,hd⟩ := h
+  have a:=congrArg O.a hd
+  have b:=congrArg O.b hd
+  have c:=congrArg O.c hd
+  simp only [sq,O.a_mul,O.b_mul,O.c_mul,O.a_sub,O.b_sub,O.c_sub,O.a_ofNat,O.b_ofNat,O.c_ofNat,
+    O.a_one,O.b_one,O.c_one] at a b c
+  have cast (i j:ℤ) (h:i+1=4*j) : (i:ZMod 4)= -1 := by
+    have e:=congrArg (fun z:ℤ=>(z:ZMod 4)) h
+    push_cast at e
+    rw [show (4:ZMod 4)=0 by decide,zero_mul] at e
+    linear_combination e
+  have scale (p q r:ℤ) : mulCoord (-4) (-4) (-4) p q r=4*p := by dsimp [mulCoord];ring
+  simp only [scale,sub_neg_eq_add] at a b c
+  have A:=cast _ _ a
+  have B:=cast _ _ b
+  have C:=cast _ _ c
+  dsimp [residue,mulCoord]
+  dsimp [mulCoord] at A B C
+  push_cast at A B C
+  exact ⟨A,B,C⟩
+
+set_option maxHeartbeats 2000000 in
+private theorem lift_mod4 (e:Oˣ) {U:O} (res:(4:O)∣(e:O)*U^2-1) : ∃r:O,(e:O)=r^2 := by
+  obtain ⟨a,b,c,h⟩ := unit_generated e.isUnit
+  let v:=u0^(a/2)*u1^(b/2)*u2^(c/2)
+  let d:=u0^(a%2)*u1^(b%2)*u2^(c%2)
+  have split (u:O)(n:ℕ) : u^n=u^(n%2)*(u^(n/2))^2 := by
+    conv_lhs => rw [←Nat.mod_add_div n 2]
+    rw [pow_add,Nat.mul_comm 2,pow_mul]
+  have eq : (e:O)=d*v^2 := by rw [h,split u0 a,split u1 b,split u2 c];dsimp only [d,v];ring
+  have dz : (4:O)∣d*(v*U)^2-1 := by convert res using 1;rw [eq];ring
+  have code:=square_image d (v*U) dz
+  have par (i:ℕ) : i%2=0 ∨ i%2=1 := by omega
+  rcases par a with i|i <;> rcases par b with j|j <;> rcases par c with k|k
+  · exact ⟨v,by simpa only [d,i,j,k,pow_zero,mul_one,one_mul] using eq⟩
+  all_goals exfalso
+  all_goals simp only [d,i,j,k,pow_zero,pow_one,mul_one,one_mul] at code
+  · exact (by decide +kernel : ∀a b c:ZMod 4, ¬residue u2 a b c) _ _ _ code
+  · exact (by decide +kernel : ∀a b c:ZMod 4, ¬residue u1 a b c) _ _ _ code
+  · exact (by decide +kernel : ∀a b c:ZMod 4, ¬residue (u1*u2) a b c) _ _ _ code
+  · exact (by decide +kernel : ∀a b c:ZMod 4, ¬residue u0 a b c) _ _ _ code
+  · exact (by decide +kernel : ∀a b c:ZMod 4, ¬residue (u0*u2) a b c) _ _ _ code
+  · exact (by decide +kernel : ∀a b c:ZMod 4, ¬residue (u0*u1) a b c) _ _ _ code
+  · exact (by decide +kernel : ∀a b c:ZMod 4, ¬residue (u0*u1*u2) a b c) _ _ _ code
+
+theorem unit_residue_square {e:Oˣ} {U V:O} {x y:ℤ} (xm:x%4=1) (ym:y%4=0)
+    (re:(x:O)=(e:O)*(U^2-V^2)) (im:(y:O)=(e:O)*(2*U*V+zetaTrace*V^2)) :
+    ∃r:O,(e:O)=r^2 := by
+  have xx : x=1+4*(x/4) := by omega
+  have yy : y=4*(y/4) := by omega
+  have iy : (2:O)∣(y:O) := ⟨2*((y/4:ℤ):O),by exact_mod_cast (show y=2*(2*(y/4)) by omega)⟩
+  have iv : (2:O)∣((e:O)*zetaTrace)*V^2 := by
+    rw [im] at iy
+    convert dvd_sub iy (dvd_mul_right (2:O) ((e:O)*U*V)) using 1 <;> ring
+  obtain ⟨s,hs⟩ := isUnit_iff_exists_inv.mp (e.isUnit.mul chi_unit)
+  have vv : (2:O)∣V^2 := by
+    convert dvd_mul_of_dvd_left iv s using 1
+    calc V^2=1*V^2 := (one_mul _).symm
+         _=((e:O)*zetaTrace*s)*V^2 := by rw [hs]
+         _=_ := by ring
+  obtain ⟨w,hw⟩ := two_dvd_square vv
+  apply lift_mod4 (U:=U) e
+  refine ⟨((x/4:ℤ):O)+(e:O)*w^2,?_⟩
+  rw [hw] at re
+  have eX : (x:O)=1+4*((x/4:ℤ):O) := by exact_mod_cast xx
+  linear_combination eX-re
+
+end BealLayers.SepticDescent.SquareTransfer
+
+namespace BealLayers.SepticDescent.SquareTransfer
+
+/-- The quadratic presentation of the seventh cyclotomic integers over
+their maximal real subring. -/
+abbrev I := QuadraticAlgebra O (-1) zetaTrace
+
+def zeta : I := ⟨0,1⟩
+
+private theorem swap_square {x y:ℤ} (p:∃s:I,s^2=(y:I)+zeta*(x:I)) :
+    ∃s:I,s^2=(x:I)+zeta*(y:I) := by
+  obtain ⟨s,hs⟩ := p
+  have zz : zeta*star zeta=1 := by decide +kernel
+  have z8 : zeta^8=zeta := by decide +kernel
+  refine ⟨zeta^4*star s,?_⟩
+  rw [mul_pow,←pow_mul,show 4*2=8 by decide,z8,←star_pow,hs,star_add,star_mul',star_intCast,star_intCast]
+  linear_combination (x:I)*zz
+
+private theorem vectors_to_square {x y:ℤ} {U V:O} (re:(x:O)=U^2-V^2)
+    (im:(y:O)=2*U*V+zetaTrace*V^2) : ∃s:I,s^2=(x:I)+zeta*(y:I) := by
+  refine ⟨⟨U,V⟩,?_⟩
+  apply QuadraticAlgebra.ext
+  · simp [zeta,pow_two,QuadraticAlgebra.re_mul]
+    linear_combination -re
+  · simp [zeta,pow_two,QuadraticAlgebra.im_mul]
+    linear_combination -im
+
+private theorem oriented_square {x y:ℤ} {t:O} (cp:IsCoprime x y) (un:¬(7:ℤ)∣x+y)
+    (yn:y≠0) (xm:x%4=1) (ym:y%4=0) (mark:realFactor x y=t^2) (tm:(2:O)∣t-1) :
+    ∃s:I,s^2=(x:I)+zeta*(y:I) := by
+  obtain ⟨e,U,V,re,im⟩ := septic_square_associated_vectors cp un yn xm ym mark tm
+  obtain ⟨r,er⟩ := unit_residue_square xm ym re im
+  apply vectors_to_square (U:=r*U) (V:=r*V)
+  · rw [re,er];ring
+  · rw [im,er];ring
+
+/-- The linear cyclotomic factor is an actual integral square at every
+primitive, nonzero, signed seventh-power sum with square output. -/
+theorem signed_seventh_pair_cyclotomic_square {x y z:ℤ} (cp:IsCoprime x y)
+    (xn:x≠0) (yn:y≠0) (zn:z≠0) (eq:x^7+y^7=z^2) :
+    ∃s:I,s^2=(x:I)+zeta*(y:I) := by
+  obtain ⟨t,mark,tm,res⟩ := signed_sevenths_square_real cp zn eq
+  have un : ¬(7:ℤ)∣x+y := fun h => PhiSeven.ramified_seventh_sum cp h zn eq
+  rcases res with ⟨xm,ym⟩|⟨ym,xm⟩
+  · exact oriented_square cp un yn xm ym mark tm
+  · apply swap_square
+    apply oriented_square (t:=t) cp.symm (by simpa [add_comm] using un) xn ym xm _ tm
+    rw [←mark];dsimp [realFactor];ring
+
+end BealLayers.SepticDescent.SquareTransfer

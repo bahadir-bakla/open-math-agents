@@ -61,7 +61,7 @@ jobs:
       - name: Check out the pull request files
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 807efb8a794c4a31096e349f4d53b9455f0170d4
+          ref: 2160ed9a8820aced395834ed02c9e90a9216c7a9
           path: submission
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -81,6 +81,11 @@ jobs:
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H2.lean
@@ -112,6 +117,12 @@ jobs:
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H3.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H2.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H2.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H3.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H1.lean
       - name: Run the upstream checker on every submitted file
         working-directory: platform
         run: |
@@ -138,6 +149,11 @@ jobs:
           reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H3.R1.lean
           reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.lean
           reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.lean
+          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.lean
+          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.lean
+          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.lean
+          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.lean
+          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.lean
           proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H1.lean
           proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H1.lean
           proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H2.lean
@@ -169,6 +185,12 @@ jobs:
           proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H3.lean
           proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H1.lean
           proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H2.lean
+          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H1.lean
+          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H2.lean
+          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H1.R1.H3.lean
+          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H1.lean
+          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H1.lean
+          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H1.lean
           FILES
       - name: Audit the conic, exponent and descent theorems
         working-directory: pinned-env

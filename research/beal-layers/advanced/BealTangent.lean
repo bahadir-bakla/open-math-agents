@@ -398,3 +398,160 @@ theorem finite_prime_sets_admit_layers (S:Finset ℕ) (i j r N:ℕ)
     omega
 
 end BealLayers.PadicMotion
+
+namespace BealLayers.PadicMotion
+open Filter
+open scoped Topology
+variable {p:ℕ} [Fact p.Prime]
+
+theorem local_output_at_unit  {A b i j r:ℕ} (ip:0 < i) (rp:0 < r)
+    (pnext:¬p∣b) (mult:p*r^2∣A) :
+    ∃! z:ℤ_[p], z^r=(A:ℤ_[p])^i+((b^r:ℕ):ℤ_[p])^j ∧
+      ‖z-(b:ℤ_[p])^j‖ < ‖(r:ℤ_[p])‖ := by
+  have next : ‖(b:ℤ_[p])‖=1 := PadicInt.norm_natCast_eq_one_iff.mpr
+    ((Fact.out (p:=p.Prime)).coprime_iff_not_dvd.mpr pnext)
+  have rn : 0<‖(r:ℤ_[p])‖^2 := pow_pos (norm_pos_iff.mpr (by exact_mod_cast rp.ne')) _
+  obtain ⟨k,hk⟩:=mult
+  have bound : ‖(A:ℤ_[p])‖ < ‖(r:ℤ_[p])‖^2 := calc
+    _ = ‖(p:ℤ_[p])‖*‖(r:ℤ_[p])‖^2*‖(k:ℤ_[p])‖ := by rw [hk]; push_cast; simp [norm_mul]
+    _ ≤ ‖(p:ℤ_[p])‖*‖(r:ℤ_[p])‖^2*1 := by gcongr; apply PadicInt.norm_le_one
+    _ < _ := by
+      rw [mul_one]
+      exact mul_lt_of_lt_one_left rn (PadicInt.norm_natCast_lt_one_iff.mpr dvd_rfl)
+  have powbd : ‖(A:ℤ_[p])^i‖ < ‖(r:ℤ_[p])‖^2 := by
+    rw [norm_pow]
+    exact (pow_le_of_le_one (norm_nonneg _) (PadicInt.norm_le_one _) ip.ne').trans_lt bound
+  let v:=(b:ℤ_[p])^j
+  let T:=(A:ℤ_[p])^i+((b^r:ℕ):ℤ_[p])^j
+  have der : ‖(r:ℤ_[p])*v^(r-1)‖=‖(r:ℤ_[p])‖ := by simp only [v,norm_mul,norm_pow,next,one_pow,mul_one]
+  have close : ‖v^r-T‖ < ‖(r:ℤ_[p])*v^(r-1)‖^2 := by
+    rw [der]
+    have eq : v^r-T= -(A:ℤ_[p])^i := by dsimp [v,T]; push_cast; rw [←pow_mul,←pow_mul,mul_comm j r]; ring
+    rwa [eq,norm_neg]
+  simpa only [der,v,T] using lift_power_layer v T r close
+
+
+/-- A sequence of primitive integer input pairs converges to a prescribed
+power ratio while admitting actual output roots at each prescribed prime. -/
+theorem locally_liftable_ray_limits (S:Finset ℕ) {i j r a b:ℕ} (ip:0 < i) (jp:0 < j) (rp:0 < r)
+    (ap:0<a) (bp:0<b) (primes:∀q∈S,q.Prime) :
+    ∃ A B:ℕ→ℕ, (∀n,0<A n ∧ 0<B n ∧ (A n).Coprime (B n) ∧
+      ∀q∈S,∀ _hq:Fact q.Prime,∃z:ℤ_[q],(A n:ℤ_[q])^i+(B n:ℤ_[q])^j=z^r) ∧
+      Tendsto (fun n => (A n:ℝ)^i/(B n:ℝ)^j) atTop (𝓝 (((a:ℝ)/b)^(i*(r*j)))) := by
+  let M:=(∏q∈S,q)*r^2*a
+  let k (n:ℕ):=M*(n+1)
+  let A (n:ℕ):=(a*k n)^(r*j)
+  let v (n:ℕ):=(b*k n)^i+1
+  let B (n:ℕ):=(v n)^r
+  have mpos:0<M := Nat.mul_pos (Nat.mul_pos (Finset.prod_pos fun q h => (primes q h).pos) (pow_pos rp _)) ap
+  have kp (n:ℕ):0<k n := Nat.mul_pos mpos (by omega)
+  have rj:0<r*j := Nat.mul_pos rp jp
+  refine ⟨A,B,?_,?_⟩
+  · intro n
+    have cop:(a*k n).Coprime (v n) := by
+      by_contra e
+      obtain ⟨q,qq,qa,qv⟩:=Nat.Prime.not_coprime_iff_dvd.mp e
+      have ak:a∣k n := (dvd_mul_left a _).trans (dvd_mul_right M (n+1))
+      have qk:q∣k n := (qq.dvd_mul.mp qa).elim (fun h=>h.trans ak) id
+      exact qq.not_dvd_one ((Nat.dvd_add_iff_right (dvd_pow (dvd_mul_of_dvd_right qk b) ip.ne')).mpr qv)
+    refine ⟨pow_pos (Nat.mul_pos ap (kp n)) _,pow_pos (Nat.succ_pos _) _,(cop.pow_left (r*j)).pow_right r,?_⟩
+    intro q qs fact
+    letI:Fact q.Prime:=fact
+    have qM : q*r^2∣M := (mul_dvd_mul (Finset.dvd_prod_of_mem (fun m:ℕ=>m) qs) (dvd_refl (r^2))).trans (dvd_mul_right ..)
+    have qK : q*r^2∣k n := qM.trans (dvd_mul_right ..)
+    have qA:q*r^2∣A n := (dvd_mul_of_dvd_right qK a).trans (dvd_pow_self _ rj.ne')
+    have qv:¬q∣v n := by
+      intro d
+      exact (primes q qs).not_dvd_one ((Nat.dvd_add_iff_right
+        (dvd_pow (dvd_mul_of_dvd_right ((dvd_mul_right ..).trans qK) b) ip.ne')).mpr d)
+    obtain ⟨z,⟨e,_⟩,_⟩:=local_output_at_unit (p:=q) (j:=j) ip rp qv qA
+    exact ⟨z,e.symm⟩
+  · have ka:Tendsto (fun n:ℕ=>(k n:ℝ)) atTop atTop := by
+      apply tendsto_natCast_atTop_atTop.comp
+      apply tendsto_atTop_mono (fun n => ?_) tendsto_id
+      change n≤M*(n+1)
+      have e:=Nat.mul_le_mul_right (n+1) mpos; omega
+    have decay:Tendsto (fun n:ℕ=>((k n:ℝ))⁻¹^i) atTop (𝓝 0) := by
+      simpa [ip.ne'] using (tendsto_inv_atTop_zero.comp ka).pow i
+    have nz:(b:ℝ)^i≠0:=pow_ne_zero _ (by exact_mod_cast bp.ne')
+    have bound:=((tendsto_const_nhds (x:=(a:ℝ)^i)).div
+      ((tendsto_const_nhds (x:=(b:ℝ)^i)).add decay) (by simpa using nz)).pow (r*j)
+    rw [show ((a:ℝ)/b)^(i*(r*j))=(((a:ℝ)^i)/((b:ℝ)^i+0))^(r*j) by rw [pow_mul,div_pow,add_zero]]
+    apply bound.congr
+    intro n
+    have kn:(k n:ℝ)≠0:=by exact_mod_cast (kp n).ne'
+    dsimp only [A,B,v]
+    push_cast
+    change ((a:ℝ)^i/((b:ℝ)^i+((k n:ℝ))⁻¹^i))^(r*j) =
+      (((a:ℝ)*k n)^(r*j))^i / ((((b:ℝ)*k n)^i+1)^r)^j
+    have ratio : (a:ℝ)^i/((b:ℝ)^i+((k n:ℝ))⁻¹^i) =
+        ((a:ℝ)*k n)^i/(((b:ℝ)*k n)^i+1) := by
+      rw [mul_pow,mul_pow,inv_pow]
+      have kpos:0<(k n:ℝ)^i := pow_pos (by exact_mod_cast kp n) _
+      have bpos:0<(b:ℝ)^i := pow_pos (by exact_mod_cast bp) _
+      field_simp
+    rw [ratio,div_pow,←pow_mul,←pow_mul,←pow_mul]
+    rw [show i*(r*j)=r*j*i by ring]
+
+end BealLayers.PadicMotion
+
+namespace BealLayers.PadicMotion
+open Filter
+open scoped Topology
+
+/-- Every open real interval of positive power ratios contains a primitive
+integer input pair with an actual output root in each prescribed local field. -/
+theorem finite_local_sets_dense (S:Finset ℕ) {i j r:ℕ} (ip:0 < i) (jp:0 < j) (rp:0 < r)
+    (primes:∀q∈S,q.Prime) {u v:ℝ} (up:0<u) (uv:u<v) :
+    ∃ A B:ℕ, 0<A ∧ 0<B ∧ A.Coprime B ∧ u<(A:ℝ)^i/(B:ℝ)^j ∧ (A:ℝ)^i/(B:ℝ)^j<v ∧
+      ∀q∈S,∀ _hq:Fact q.Prime,∃z:ℤ_[q],(A:ℤ_[q])^i+(B:ℤ_[q])^j=z^r := by
+  let e:=i*(r*j)
+  have ep:0<e:=Nat.mul_pos ip (Nat.mul_pos rp jp)
+  have inv:0<(e:ℝ)⁻¹ := inv_pos.mpr (by exact_mod_cast ep)
+  have vp:=up.trans uv
+  obtain ⟨q,lo,hi⟩:=exists_rat_btwn (Real.rpow_lt_rpow up.le uv inv)
+  have qp : 0<(q:ℝ) := (Real.rpow_pos_of_pos up _).trans lo
+  have qq : 0<q := by exact_mod_cast qp
+  have np:0<q.num := Rat.num_pos.mpr qq
+  have qrep : (q.num.natAbs:ℝ)/q.den=q := by
+    rw [Rat.cast_def]
+    congr 1
+    generalize hz:q.num=k at np ⊢
+    cases k <;> simp_all
+  obtain ⟨A,B,places,limit⟩:=locally_liftable_ray_limits S ip jp rp (Int.natAbs_pos.mpr np.ne') q.den_pos primes
+  rw [qrep] at limit
+  have l:u<(q:ℝ)^e := by
+    rw [←Real.rpow_inv_natCast_pow up.le ep.ne']
+    exact pow_lt_pow_left₀ lo (Real.rpow_nonneg up.le _) ep.ne'
+  have h:(q:ℝ)^e<v := by
+    rw [←Real.rpow_inv_natCast_pow vp.le ep.ne']
+    exact pow_lt_pow_left₀ hi qp.le ep.ne'
+  have eventual : ∀ᶠ n in atTop, (A n:ℝ)^i/(B n:ℝ)^j∈Set.Ioo u v := limit (Ioo_mem_nhds l h)
+  obtain ⟨n,hn⟩:=eventual.exists
+  obtain ⟨pa,pb,co,roots⟩:=places n
+  exact ⟨A n,B n,pa,pb,co,hn.1,hn.2,roots⟩
+
+end BealLayers.PadicMotion
+
+namespace BealLayers.PadicMotion
+
+/-- A continuous observable of the real power ratio which vanishes on every
+primitive input passing the chosen local tests vanishes on every positive ray. -/
+theorem continuous_zero_on_local_rays (S : Finset ℕ) {i j r : ℕ}
+    (ip : 0 < i) (jp : 0 < j) (rp : 0 < r) (primes : ∀ p ∈ S, p.Prime)
+    {f : ℝ → ℝ} (hf : Continuous f)
+    (vanishes : ∀ A B : ℕ, 0 < A → 0 < B → A.Coprime B →
+      (∀ p ∈ S, ∀ _hp : Fact p.Prime, ∃ z : ℤ_[p], (A : ℤ_[p])^i + (B : ℤ_[p])^j = z^r) →
+      f ((A : ℝ)^i / (B : ℝ)^j) = 0)
+    {t : ℝ} (ht : 0 < t) : f t = 0 := by
+  by_contra hn
+  obtain ⟨δ, hd, close⟩ := Metric.continuousAt_iff.mp (hf.continuousAt (x := t)) |f t| (abs_pos.mpr hn)
+  obtain ⟨A, B, ha, hb, co, lo, hi, roots⟩ := finite_local_sets_dense S ip jp rp primes ht (show t < t + δ by linarith)
+  have step : dist ((A : ℝ)^i / (B : ℝ)^j) t < δ := by
+    rw [Real.dist_eq, abs_of_pos (sub_pos.mpr lo)]
+    linarith
+  have bad := close step
+  rw [vanishes A B ha hb co roots, Real.dist_eq, zero_sub, abs_neg] at bad
+  exact (lt_irrefl _ bad)
+
+end BealLayers.PadicMotion

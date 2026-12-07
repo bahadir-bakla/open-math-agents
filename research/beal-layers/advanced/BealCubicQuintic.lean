@@ -4066,6 +4066,144 @@ theorem ramified_fifth_pair_even_output {x y z : ℤ} {r : ℕ} (cp : IsCoprime 
 
 end BealLayers.PhiFive
 
+namespace BealLayers.QuinticCubes
+
+theorem fourth_units_of_prime_support {b:ℕ}
+    (m:∀q:ℕ,q.Prime→q∣b→25∣q^4-1) (n:ℕ) (np:0<n) (nd:n∣b) :
+    (n:ZMod 25)^4=1 := by
+  induction n using Nat.recOnMul with
+  | zero => omega
+  | one => simp
+  | prime p pp =>
+    have pos:=Nat.pow_pos (n:=4) pp.pos
+    have h:=((Nat.modEq_iff_dvd' (by omega : 1≤p^4)).mpr (m p pp nd)).symm
+    simpa only [Nat.cast_pow,Nat.cast_one] using (ZMod.natCast_eq_natCast_iff ..).mpr h
+  | mul a c ha hc =>
+    rw [Nat.cast_mul,mul_pow,ha (Nat.pos_of_mul_pos_right np) ((dvd_mul_right a c).trans nd),
+      hc (Nat.pos_of_mul_pos_left np) ((dvd_mul_left c a).trans nd),one_mul]
+
+theorem fifth_cube_input_multiple_125 {x y:ℤ} {b:ℕ} (L:SignedPowerLayer x y b 5)
+    (mark:∀q:ℕ,q.Prime→q∣b→25∣q^4-1) : (125:ℤ)∣x*y := by
+  have u4:=fourth_units_of_prime_support mark L.u L.u_pos ⟨L.v,L.base⟩
+  have v4:=fourth_units_of_prime_support mark L.v L.v_pos ⟨L.u,L.base.trans (mul_comm ..)⟩
+  have tv:=L.power_trace
+  rw [trace_power_five,L.norm] at tv
+  have e:=congrArg (fun n:ℤ => (n:ZMod 25)) tv
+  push_cast at e
+  have vu := (by decide +kernel : ∀t v u:ZMod 25,v^4=1 → u^4=1 →
+    t^5-5*t^3*v+5*t*v^2=u^5 → v=u^2) _ _ _ v4 u4 e
+  obtain ⟨k,hk⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd ((L.v:ℤ)-(L.u:ℤ)^2) 25).mp (by
+    push_cast;exact sub_eq_zero.mpr vu)
+  norm_num only [Nat.cast_ofNat] at hk
+  let a:ℤ:=(L.u:ℤ)^2
+  have vv:(L.v:ℤ)=a+25*k := by dsimp only [a];linarith only [hk]
+  have diff:(125:ℤ)∣(L.v:ℤ)^5-a^5 := by
+    refine ⟨k*a^4+50*k^2*a^3+1250*k^3*a^2+15625*k^4*a+78125*k^5,?_⟩
+    rw [vv];ring
+  have p:3*x*y=a^5-(L.v:ℤ)^5 := by
+    calc 3*x*y=(x+y)^2-(x^2-x*y+y^2) := by ring
+         _ = a^5-(L.v:ℤ)^5 := by rw [L.linear,L.quadratic];dsimp only [a];ring
+  have prod:(125:ℤ)∣3*x*y := by rw [p,←neg_sub,dvd_neg];exact diff
+  obtain ⟨k,kk⟩:=prod
+  exact ⟨42*k-x*y,by linear_combination 42*kk⟩
+
+end BealLayers.QuinticCubes
+
+namespace BealLayers.QuinticCubes
+
+private theorem quartic_rigidity {a b:ℤ} (k:ℕ) (hd : (5:ℤ)∣a-b)
+    (bn:¬(5:ℤ)∣b) (eq:(5:ℤ)^k∣a^4-b^4) : (5:ℤ)^k∣a-b := by
+  let S:=a^3+a^2*b+a*b^2+b^3
+  have sa:(S:ZMod 5)≠0 := by
+    have ab: (a:ZMod 5)=(b:ZMod 5) := by
+      have h:=(ZMod.intCast_zmod_eq_zero_iff_dvd _ 5).mpr hd
+      push_cast at h;exact sub_eq_zero.mp h
+    have n : (b:ZMod 5)≠0 := fun h => bn ((ZMod.intCast_zmod_eq_zero_iff_dvd _ 5).mp h)
+    dsimp only [S];push_cast;rw [ab]
+    exact (by decide +kernel : ∀x:ZMod 5,x≠0 → x^3+x^2*x+x*x^2+x^3≠0) _ n
+  have cp:IsCoprime (5:ℤ) S := by
+    apply Int.isCoprime_iff_nat_coprime.mpr
+    apply Nat.prime_five.coprime_iff_not_dvd.mpr
+    intro D
+    apply sa
+    exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ 5).mpr
+      (show (5:ℤ)∣S from Int.natAbs_dvd_natAbs.mp (show (5:ℤ).natAbs∣S.natAbs from D))
+  exact (cp.pow_left (m:=k)).dvd_of_dvd_mul_right (show (5:ℤ)^k∣(a-b)*S by
+    rwa [show (a-b)*S=a^4-b^4 by dsimp [S];ring])
+
+private theorem twentieth_lift {a:ℤ} (h:(a:ZMod 25)^4=1) : (a:ZMod 125)^20=1 := by
+  let f:ZMod 125→+*ZMod 25:=ZMod.castHom (by decide) _
+  have H:f (a:ZMod 125)^4=1 := by rwa [map_intCast]
+  exact (by decide +kernel : ∀x:ZMod 125,f x^4=1 → x^20=1) _ H
+
+private theorem quartic_int_eq {a b:ℤ} (N:ℕ) [NeZero N] (eq:(a:ZMod N)=(b:ZMod N)) :
+    (N:ℤ)∣a-b := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (by push_cast;exact sub_eq_zero.mpr eq)
+
+theorem regular_quintic_higher_residues_with_trace {x y:ℤ} {b:ℕ} (L:SignedPowerLayer x y b 5)
+    (nu:¬5∣L.u) (mark:∀q:ℕ,q.Prime→q∣b→25∣q^4-1) :
+    (L.u:ZMod 125)^4=1 ∧ (L.v:ZMod 125)=(L.u:ZMod 125)^2 ∧ (b:ZMod 125)^4=1 ∧
+      ((tr L.z:ℤ):ZMod 125)=(L.u:ZMod 125) := by
+  obtain ⟨a,J,w,an,_,_,ta,_,_,kc,df,_,_⟩:=translated_quintic_marks L nu
+  obtain ⟨r,n,rp,_,vr,_,_,rh,_,_⟩:=exact_regular_quintic_norm_split L nu
+  let t:=tr L.z
+  let u:ℤ:=L.u
+  let v:ℤ:=L.v
+  have h5:(5:ℤ)∣t-u:=⟨a*w.norm*J,by dsimp [t,u];linear_combination df⟩
+  have un:¬(5:ℤ)∣u := by dsimp [u];exact_mod_cast nu
+  have zu:L.u∣b:=⟨L.v,L.base⟩
+  have zv:L.v∣b:=⟨L.u,L.base.trans (mul_comm ..)⟩
+  have ad:a∣u := by
+    apply (Int.pow_dvd_pow_iff (by decide : (5:ℕ)≠0)).mp
+    refine ⟨t^4-5*t^2*v+5*v^2,?_⟩
+    have eq:=L.power_trace
+    rw [trace_power_five,L.norm] at eq
+    rw [←ta];dsimp only [t,u,v];linear_combination -eq
+  have ad':a.natAbs∣L.u:= by simpa only [u,Int.natAbs_natCast] using Int.natAbs_dvd_natAbs.mpr ad
+  have a4':=(fourth_units_of_prime_support mark a.natAbs (Int.natAbs_pos.mpr an) (ad'.trans zu))
+  have a4:(a:ZMod 25)^4=1 := by
+    have e : (a.natAbs:ℤ)^4=a^4 := by rw [Int.natCast_natAbs];exact Even.pow_abs (by decide) a
+    have h:=congrArg (fun x:ℤ=>(x:ZMod 25)) e
+    simp only [Int.cast_pow,Int.cast_natCast] at h;exact h ▸ a4'
+  have u4:(u:ZMod 25)^4=1:=fourth_units_of_prime_support mark L.u L.u_pos zu
+  have r4:((r:ℤ):ZMod 25)^4=1:=fourth_units_of_prime_support mark r rp ((vr ▸ dvd_mul_right r n).trans zv)
+  have rt:((r:ℤ):ZMod 125)^20=1:=twentieth_lift r4
+  have t25:(t:ZMod 25)^4=1 := by
+    change ((tr L.z:ℤ):ZMod 25)^4=1
+    rw [ta,Int.cast_pow,←pow_mul,show 5*4=4*5 by decide,pow_mul,a4,one_pow]
+  have td25:(25:ℤ)∣t-u := quartic_rigidity 2 h5 un (quartic_int_eq 25 (by simpa using t25.trans u4.symm))
+  obtain ⟨k,hk⟩:=td25
+  have rd: (r:ℤ)^5=u^2+(t-u)^2-625*J^5 := by dsimp only [u,t];linear_combination rh-kc
+  have r125:((r:ℤ):ZMod 125)^5=(u:ZMod 125)^2 := by
+    rw [hk] at rd
+    have e:=congrArg (fun x:ℤ=>(x:ZMod 125)) rd
+    push_cast at e
+    rw [mul_pow,show (25:ZMod 125)^2=0 by decide,show (625:ZMod 125)=0 by decide] at e
+    simpa only [Int.cast_natCast,zero_mul,add_zero,sub_zero] using e
+  have u8:(u:ZMod 125)^8=1 := by
+    rw [show 8=2*4 by decide,pow_mul,←r125,←pow_mul];exact rt
+  have u125:(u:ZMod 125)^4=1 := (by decide +kernel : ∀x:ZMod 125,x^8=1 → x^4=1) _ u8
+  have t125:(t:ZMod 125)^4=1 := by
+    change ((tr L.z:ℤ):ZMod 125)^4=1
+    rw [ta,Int.cast_pow,←pow_mul];exact twentieth_lift a4
+  have td125:(125:ℤ)∣t-u := quartic_rigidity 3 h5 un (quartic_int_eq 125 (by simpa using t125.trans u125.symm))
+  have tu:(t:ZMod 125)=(u:ZMod 125) := by
+    apply sub_eq_zero.mp
+    simpa only [Int.cast_sub] using (ZMod.intCast_zmod_eq_zero_iff_dvd _ 125).mpr td125
+  have vu:(v:ZMod 125)=(u:ZMod 125)^2 := by
+    have e:=congrArg (fun x:ℤ=>(x:ZMod 125)) (show t^2-v+u^2-u*t=625*J^5 from kc)
+    push_cast at e;rw [tu,show (625:ZMod 125)=0 by decide,zero_mul] at e;linear_combination -e
+  refine ⟨u125,vu,?_,tu⟩
+  rw [L.base,Nat.cast_mul,mul_pow,show (L.v:ZMod 125)=(L.u:ZMod 125)^2 from vu,
+    ←pow_mul,show 2*4=4*2 by decide,pow_mul,show (L.u:ZMod 125)^4=1 from u125];norm_num
+
+theorem regular_quintic_higher_residues {x y:ℤ} {b:ℕ} (L:SignedPowerLayer x y b 5)
+    (nu:¬5∣L.u) (mark:∀q:ℕ,q.Prime→q∣b→25∣q^4-1) :
+    (L.u:ZMod 125)^4=1 ∧ (L.v:ZMod 125)=(L.u:ZMod 125)^2 ∧ (b:ZMod 125)^4=1 := by
+  obtain ⟨u,v,z,_⟩:=regular_quintic_higher_residues_with_trace L nu mark
+  exact ⟨u,v,z⟩
+
+end BealLayers.QuinticCubes
+
 namespace BealLayers.FifteenthCyclotomic
 
 open NumberField IsCyclotomicExtension.Rat
@@ -4192,5 +4330,728 @@ theorem regular_cyclotomic_linear_fifth {x y:ℤ} {b:ℕ} (L:SignedPowerLayer x 
     exact cc.isRelPrime dU dV
   obtain ⟨w,e,h⟩:=exists_associated_pow_of_mul_eq_pow (gcd_isUnit_iff_isRelPrime.mpr cop) eq
   exact ⟨w,e,h.symm.trans (mul_comm ..)⟩
+
+end BealLayers.QuinticCubes
+
+namespace BealLayers.QuinticCubes
+open NumberField NumberField.IsCMField
+open scoped NumberField
+
+variable (K:Type*) [Field K] [NumberField K] [IsCyclotomicExtension {15} ℚ K]
+
+private theorem fifteen_cm : IsCMField K := IsCyclotomicExtension.Rat.isCMField K
+  (S:={15}) ⟨15,rfl,by decide⟩
+
+noncomputable abbrev fifteen_conj : 𝓞 K ≃+* 𝓞 K :=
+  letI : IsCMField K:=fifteen_cm K
+  (ringOfIntegersComplexConj K).toRingEquiv
+
+theorem fifteen_conj_root {z:𝓞 K} {n:ℕ} (hn:n≠0) (zn:z^n=1) :
+    fifteen_conj K z*z=1 := by
+  let := fifteen_cm K
+  let U: (𝓞 K)ˣ := (IsUnit.of_pow_eq_one zn hn).unit
+  have Uv:(U:𝓞 K)=z := (IsUnit.of_pow_eq_one zn hn).unit_spec
+  have ut:U∈NumberField.Units.torsion K := by
+    apply (CommGroup.mem_torsion _).mpr
+    refine ⟨n,Nat.pos_of_ne_zero hn,?_⟩
+    rw [isPeriodicPt_mul_iff_pow_eq_one]
+    apply Units.ext
+    simpa [Uv] using zn
+  have c:=unitsComplexConj_torsion K ⟨U,ut⟩
+  change unitsComplexConj K U=U⁻¹ at c
+  have c':unitsComplexConj K U*U=1 := by rw [c,inv_mul_cancel]
+  have v:=congrArg (fun x:(𝓞 K)ˣ => (x:𝓞 K)) c'
+  change fifteen_conj K (U:𝓞 K)*(U:𝓞 K)=1 at v
+  rwa [Uv] at v
+
+theorem fifteen_conj_eisenstein (z:E) :
+    fifteen_conj K (eisenstein_in_fifteenth K z)=eisenstein_in_fifteenth K (star z) := by
+  let e:𝓞 K:=(fifteenth_root K)^5
+  have ep:IsPrimitiveRoot e 3 := (fifteenth_root_spec K).pow (by decide) (by decide : 15=5*3)
+  have ec:=fifteen_conj_root K (by decide : (3:ℕ)≠0) ep.pow_eq_one
+  have es:e^2+e+1=0 := by
+    apply (mul_eq_zero.mp ?_).resolve_left (sub_ne_zero.mpr (ep.ne_one (by decide)))
+    linear_combination ep.pow_eq_one
+  have en:e≠0 := by intro h;rw [h] at es;simp at es
+  have ce:fifteen_conj K e= -1-e := by apply mul_right_cancel₀ en;linear_combination ec+es
+  obtain ⟨a,b⟩:=z
+  change fifteen_conj K (a • (1:𝓞 K)+b • e)=(a+(-1)*b) • (1:𝓞 K)+(-b) • e
+  simp only [zsmul_eq_mul,map_add,map_mul,map_intCast,map_one,ce,Int.cast_add,Int.cast_mul,Int.cast_neg,Int.cast_one]
+  ring
+
+/-- All five linear factors have a conjugate ratio that is a fifth
+power up to a fifth root of unity. Both denominator witnesses are
+associated to the corresponding conjugate factors. -/
+theorem cyclotomic_conjugate_quintic_ratio {x y:ℤ} {b:ℕ} (L:SignedPowerLayer x y b 5)
+    {η:𝓞 K} (hp:IsPrimitiveRoot η 5) :
+    let A:=eisenstein_in_fifteenth K L.z-η*(L.u:𝓞 K)
+    let B:=eisenstein_in_fifteenth K (star L.z)-η^4*(L.u:𝓞 K)
+    ∃j:ℕ, j<5 ∧ ∃w h:𝓞 K, Associated A (w^5) ∧ Associated B (h^5) ∧
+      A*h^5=η^j*B*w^5 := by
+  let := fifteen_cm K
+  intro A B
+  let c:=fifteen_conj K
+  have ce:c η=η^4 := by
+    have v:=fifteen_conj_root K (by decide : (5:ℕ)≠0) hp.pow_eq_one
+    apply mul_right_cancel₀ (show η≠0 from (hp.isUnit (by decide)).ne_zero)
+    calc c η*η=1 :=v
+         _=η^4*η := by rw [←pow_succ];exact hp.pow_eq_one.symm
+  have AB:c A=B := by
+    dsimp only [A,B];rw [map_sub,map_mul,map_natCast,ce,fifteen_conj_eisenstein]
+  obtain ⟨w,e,ew⟩:=regular_cyclotomic_linear_fifth K L hp.pow_eq_one
+  change A=(e:𝓞 K)*w^5 at ew
+  let H:=c w
+  let e':=(unitsComplexConj K e)
+  have cE:c (e:𝓞 K)=(e':𝓞 K) := rfl
+  have eH:B=(e':𝓞 K)*H^5 := by rw [←AB,ew,map_mul,map_pow,cE]
+  let τ:=unitsMulComplexConjInv K e
+  let T:(𝓞 K)ˣ:=τ.val
+  have Tdef:T=e/e' := rfl
+  have h30:T^30=1 := by
+    have h:τ^(NumberField.Units.torsionOrder K)=1 := pow_card_eq_one'
+    rw [IsCyclotomicExtension.Rat.torsionOrder_eq (n:=15) (K:=K),if_neg (by decide : ¬Even 15)] at h
+    exact congrArg Subtype.val h
+  have t5:((T:𝓞 K)^6)^5=1 := by rw [←pow_mul];exact congrArg (fun t:(𝓞 K)ˣ => (t:𝓞 K)) h30
+  obtain ⟨j,j5,ej⟩:=hp.eq_pow_of_pow_eq_one t5
+  have Te:T*e'=e := by rw [Tdef,div_mul_cancel]
+  have te:(T:𝓞 K)*(e':𝓞 K)=(e:𝓞 K) := congrArg (fun t:(𝓞 K)ˣ => (t:𝓞 K)) Te
+  refine ⟨j,j5,w,(T:𝓞 K)*H,?_,?_,?_⟩
+  · exact Associated.symm ⟨e,by rw [ew,mul_comm]⟩
+  · rw [eH,mul_pow]
+    exact (associated_unit_mul_left _ _ e'.isUnit).trans (associated_unit_mul_left _ _ (T.isUnit.pow 5)).symm
+  · rw [ew,eH,mul_pow,ej,←te]
+    ring
+
+end BealLayers.QuinticCubes
+
+namespace BealLayers.QuinticCubes
+open NumberField Polynomial
+open scoped NumberField
+
+variable (K:Type*) [Field K] [NumberField K] [IsCyclotomicExtension {15} ℚ K]
+
+theorem specialize_fifteenth {S:Type*} [CommRing S] (v:S) (hv:aeval v (cyclotomic 15 ℤ)=0) :
+    ∃f:𝓞 K→ₐ[ℤ] S,f (fifteenth_root K)=v := by
+  let h:=IsCyclotomicExtension.zeta_spec 15 ℚ K
+  let B:=h.integralPowerBasis
+  have bg:B.gen=fifteenth_root K := h.integralPowerBasis_gen
+  have pm : minpoly ℤ B.gen=cyclotomic 15 ℤ := by
+    rw [bg,←RingOfIntegers.minpoly_coe]
+    exact (cyclotomic_eq_minpoly h (by decide)).symm
+  refine ⟨B.lift v (pm ▸ hv),?_⟩
+  rw [←bg];exact B.lift_gen .. 
+
+abbrev FifthResidue := EMod 5
+abbrev FifthDual := QuadraticAlgebra FifthResidue 0 0
+
+instance fifthResidueFieldFact : Fact (∀r:ZMod 5,r^2≠(-1:ZMod 5)+(-1)*r) := ⟨by decide⟩
+instance fifthResidueChar : CharP FifthResidue 5 :=
+  charP_of_injective_algebraMap (fun _ _ h => QuadraticAlgebra.algebraMap_inj.mp h) 5
+instance fifthDualChar : CharP FifthDual 5 :=
+  charP_of_injective_algebraMap (fun _ _ h => QuadraticAlgebra.algebraMap_inj.mp h) 5
+
+def residueOmega:FifthResidue := ⟨0,1⟩
+def dualXi:FifthDual := ⟨residueOmega^2,2*residueOmega^2⟩
+def dualEta:FifthDual := ⟨1,1⟩
+
+private theorem xi_minpoly : aeval dualXi (cyclotomic 15 ℤ)=0 := by
+  let := (⟨Nat.prime_five⟩:Fact (Nat.Prime 5))
+  rw [←eval_map_algebraMap]
+  change eval dualXi (map (Int.castRingHom FifthDual) (cyclotomic 15 ℤ))=0
+  rw [map_cyclotomic_int,show 15=3*5 by decide,
+    cyclotomic_mul_prime_eq_pow_of_not_dvd _ (by decide),cyclotomic_three,eval_pow]
+  simp only [eval_add,eval_pow,eval_X,eval_one]
+  decide
+
+theorem specialize_fifth_dual : ∃f:𝓞 K→ₐ[ℤ] FifthDual,
+    f ((fifteenth_root K)^3)=dualEta ∧
+    ∀z:E, f (eisenstein_in_fifteenth K z)=⟨reduceE 5 z,0⟩ := by
+  obtain ⟨f,hf⟩:=specialize_fifteenth K dualXi xi_minpoly
+  refine ⟨f,by rw [map_pow,hf];decide,?_⟩
+  rintro ⟨a,b⟩
+  change f (a • (1:𝓞 K)+b • (fifteenth_root K)^5)=_
+  simp only [zsmul_eq_mul,map_add,map_mul,map_intCast,map_pow,hf,mul_one]
+  have c:dualXi^5=(⟨residueOmega,0⟩:FifthDual) := by decide
+  rw [c]
+  apply QuadraticAlgebra.ext
+  · simp only [QuadraticAlgebra.re_add,QuadraticAlgebra.re_mul,QuadraticAlgebra.re_intCast,
+      QuadraticAlgebra.im_intCast,mul_zero,add_zero]
+    apply QuadraticAlgebra.ext <;> simp [reduceE,residueOmega]
+  · simp
+
+theorem dual_fifth (z:FifthDual) : z^5=⟨z.re^5,0⟩ := by
+  ext1
+  · simp [pow_succ,QuadraticAlgebra.re_mul]
+  · simp [pow_succ,QuadraticAlgebra.im_mul,QuadraticAlgebra.re_mul]
+    have c : (5:FifthResidue)=0 := by decide
+    linear_combination (z.re^4*z.im)*c
+
+theorem dual_eta_power (j:ℕ) : dualEta^j=(⟨1,(j:FifthResidue)⟩:FifthDual) := by
+  induction j with
+  | zero => rfl
+  | succ j ih => rw [pow_succ,ih];ext1 <;> simp [dualEta,add_comm]
+
+end BealLayers.QuinticCubes
+
+namespace BealLayers.QuinticCubes
+open NumberField
+open scoped NumberField
+local instance : NoZeroDivisors FifthResidue := by
+  let := (⟨Nat.prime_five⟩:Fact (Nat.Prime 5))
+  infer_instance
+
+private theorem regular_branch_residue {x y:ℤ} {b:ℕ} (L:SignedPowerLayer x y b 5) (unit:¬5∣L.u) :
+    let X:=reduceE 5 L.z
+    let Y:=reduceE 5 (star L.z)
+    let U:FifthResidue:=L.u
+    U≠0 ∧ X+Y=U ∧ X*Y=U^2 := by
+  intro X Y U
+  let t:=tr L.z
+  have un:(L.u:ZMod 5)≠0 := mt (ZMod.natCast_eq_zero_iff _ _).mp unit
+  have nv:¬5∣L.v := fun d => (by decide : ¬3∣5-1) (L.split 5 Nat.prime_five d)
+  have tv : t^5-5*t^3*L.v+5*t*L.v^2=(L.u:ℤ)^5 := by simpa only [t,trace_power_five,L.norm] using L.power_trace
+  have et := congrArg (fun n:ℤ => (n:ZMod 5)) tv
+  push_cast at et
+  have te:(t:ZMod 5)=(L.u:ZMod 5) := by
+    let := (⟨Nat.prime_five⟩:Fact (Nat.Prime 5))
+    simpa only [show (5:ZMod 5)=0 by decide,zero_mul,sub_zero,add_zero,ZMod.pow_card] using et
+  have nz (n:ℕ) (no:¬5∣n) : (5:ZMod 25)*(n:ZMod 25)≠0 := by
+    intro z
+    obtain ⟨m,hm⟩ := (ZMod.natCast_eq_zero_iff (5*n) 25).mp (by push_cast;exact z)
+    exact no ⟨m,by omega⟩
+  have e:=congrArg (fun n:ℤ => (n:ZMod 25)) tv
+  push_cast at e
+  have zz := (by decide +kernel : ∀t v u:ZMod 25, 5*u≠0 → 5*v≠0 →
+    t^5-5*t^3*v+5*t*v^2=u^5 → 5*v=5*u^2) _ _ _ (nz L.u unit) (nz L.v nv) e
+  have d : (25:ℤ)∣5*((L.v:ℤ)-(L.u:ℤ)^2) := by
+    apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
+    push_cast;linear_combination zz
+  obtain ⟨m,hm⟩:=d
+  have vfive:= (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr
+    (show (5:ℤ)∣(L.v:ℤ)-(L.u:ℤ)^2 from ⟨m,by linarith⟩)
+  push_cast at vfive
+  have st:Y=star X := by dsimp [X,Y,reduceE];ext <;> simp
+  have uv : U=algebraMap (ZMod 5) FifthResidue (L.u:ZMod 5) := (map_natCast ..).symm
+  refine ⟨?_,?_,?_⟩
+  · rw [uv]
+    exact fun h => un (QuadraticAlgebra.algebraMap_inj.mp (h.trans (map_zero _).symm))
+  · rw [st,reduced_trace,show tr L.z=t by rfl,te,uv]
+  · dsimp only [X,Y];rw [←map_mul,←QuadraticAlgebra.algebraMap_norm_eq_mul_star,L.norm,map_natCast,map_natCast,uv]
+    simpa only [map_natCast,map_pow] using congrArg (algebraMap (ZMod 5) FifthResidue) (sub_eq_zero.mp vfive)
+
+private theorem resolve_exponent {X Y U W H:FifthResidue} (u:U≠0) (w:W≠0)
+    (t:X+Y=U) (v:X*Y=U^2) {j:ℕ} (j5:j<5)
+    (a:(X-U)*H=(Y-U)*W)
+    (d: -U*H=((j:FifthResidue)*(Y-U)+U)*W) : j=1 := by
+  have aa : Y*H=X*W := by rw [←t] at a;linear_combination -a
+  have dd : U*H=((j:FifthResidue)*X-U)*W := by rw [←t] at d ⊢;linear_combination -d
+  have k : ((j:FifthResidue)-1)*U^2*W=0 := by
+    calc ((j:FifthResidue)-1)*U^2*W=((j:FifthResidue)*(X*Y)-U*(X+Y))*W := by rw [v,t];ring
+         _ = Y*(((j:FifthResidue)*X-U)*W)-U*(X*W) := by ring
+         _ = 0 := by rw [←dd,←aa];ring
+  have m:= (mul_eq_zero.mp ((mul_eq_zero.mp k).resolve_right w)).resolve_right (pow_ne_zero _ u)
+  have r:((j:FifthResidue))=1 := sub_eq_zero.mp m
+  interval_cases j <;> first | rfl | contradiction
+
+private theorem detect_ratio_class {R:Type*} [CommRing R] (f:R→+*FifthDual)
+    {A B η w h:R} {X Y U:FifthResidue} {j:ℕ} (aw:Associated A (w^5))
+    (eq:A*h^5=η^j*B*w^5) (ef:f η=dualEta)
+    (aF:f A=(⟨X-U,-U⟩:FifthDual)) (bF:f B=(⟨Y-U,U⟩:FifthDual))
+    (un:U≠0) (XY:X+Y=U) (Xv:X*Y=U^2) (zn:X-U≠0) (j5:j<5) : j=1 := by
+  let W:=(f w).re^5
+  let H:=(f h).re^5
+  have wn:W≠0 := by
+    intro zz
+    obtain ⟨g,ag⟩:=aw.symm.dvd
+    change A=w^5*g at ag
+    change (f w).re^5=0 at zz
+    have zero : (f w)^5=0 := (dual_fifth (f w)).trans (by rw [zz];rfl)
+    have fAz : f A=0 := calc
+      f A=f (w^5*g) := congrArg f ag
+      _ = f (w^5)*f g := map_mul f _ _
+      _ = (f w)^5*f g := congrArg (fun d:FifthDual=>d*f g) (map_pow f w 5)
+      _ = 0 := by rw [zero,zero_mul]
+    exact zn (congrArg QuadraticAlgebra.re (aF.symm.trans fAz))
+  have fg : (⟨X-U,-U⟩:FifthDual)*(⟨H,0⟩:FifthDual)=
+      (⟨1,(j:FifthResidue)⟩:FifthDual)*(⟨Y-U,U⟩:FifthDual)*(⟨W,0⟩:FifthDual) := by
+    have e : f A*(f h)^5=(f η)^j*f B*(f w)^5 := calc
+      f A*(f h)^5=f (A*h^5) := by rw [map_mul f A (h^5),map_pow f h 5]
+      _ = f (η^j*B*w^5) := congrArg f eq
+      _ = (f η)^j*f B*(f w)^5 := by rw [map_mul f (η^j*B) (w^5),map_mul f (η^j) B,map_pow f η j,map_pow f w 5]
+    have l:=congrArg₂ (fun a b:FifthDual=>a*b) aF (dual_fifth (f h))
+    have rj:=(congrArg (fun a:FifthDual=>a^j) ef).trans (dual_eta_power j)
+    have r:=congrArg₂ (fun a b:FifthDual=>a*b)
+      (congrArg₂ (fun a b:FifthDual=>a*b) rj bF) (dual_fifth (f w))
+    change f A*(f h)^5 = (⟨X-U,-U⟩:FifthDual)*(⟨H,0⟩:FifthDual) at l
+    change (f η)^j*f B*(f w)^5 = (⟨1,(j:FifthResidue)⟩:FifthDual)*(⟨Y-U,U⟩:FifthDual)*(⟨W,0⟩:FifthDual) at r
+    exact Eq.trans l.symm (Eq.trans e r)
+  have zer:=congrArg QuadraticAlgebra.re fg
+  have der:=congrArg QuadraticAlgebra.im fg
+  apply resolve_exponent (X:=X) (Y:=Y) (U:=U) (W:=W) (H:=H) un wn XY Xv j5
+  · simpa [H,W,QuadraticAlgebra.re_mul] using zer
+  · simpa [H,W,QuadraticAlgebra.im_mul,QuadraticAlgebra.re_mul,add_comm,mul_comm] using der
+
+set_option maxHeartbeats 1500000 in
+theorem regular_cyclotomic_unit_class (K:Type*) [Field K] [NumberField K] [IsCyclotomicExtension {15} ℚ K]
+    {x y:ℤ} {b:ℕ} (L:SignedPowerLayer x y b 5) (nu:¬5∣L.u) :
+    let η:=(fifteenth_root K)^3
+    let A:=eisenstein_in_fifteenth K L.z-η*(L.u:𝓞 K)
+    let B:=eisenstein_in_fifteenth K (star L.z)-η^4*(L.u:𝓞 K)
+    ∃w h:𝓞 K, Associated A (w^5) ∧ Associated B (h^5) ∧ A*h^5=η*B*w^5 := by
+  intro η A B
+  have hp:IsPrimitiveRoot η 5 := (fifteenth_root_spec K).pow (by decide) (by decide : 15=3*5)
+  obtain ⟨j,j5,w,h,aw,bh,eq⟩:=cyclotomic_conjugate_quintic_ratio K L hp
+  change A*h^5=η^j*B*w^5 at eq
+  let X:=reduceE 5 L.z
+  let Y:=reduceE 5 (star L.z)
+  let U:FifthResidue:=L.u
+  obtain ⟨un,XY,Xv⟩:=regular_branch_residue L nu
+  have zn:X-U≠0 := by
+    intro z
+    have t:X=U:=sub_eq_zero.mp z
+    have yy:Y=0 := by change X+Y=U at XY;linear_combination XY-t
+    change X*Y=U^2 at Xv;rw [yy,mul_zero] at Xv
+    exact (pow_ne_zero 2 un) Xv.symm
+  obtain ⟨f,ef,ez⟩:=specialize_fifth_dual K
+  change f η=dualEta at ef
+  have aF:f A=(⟨X-U,-U⟩:FifthDual) := by
+    dsimp only [A];rw [map_sub,map_mul,map_natCast,ef,ez];ext1 <;> simp [dualEta,X,U]
+  have bF:f B=(⟨Y-U,U⟩:FifthDual) := by
+    dsimp only [B];rw [map_sub,map_mul,map_natCast,map_pow,ef,ez,dual_eta_power]
+    ext1 <;> simp [Y,U]
+    have e:(4:FifthResidue)= -1 := by decide
+    rw [e];ring
+  have jj:j=1:=detect_ratio_class f.toRingHom aw eq ef aF bF un XY Xv zn j5
+  exact ⟨w,h,aw,bh,by simpa only [jj,pow_one] using eq⟩
+
+end BealLayers.QuinticCubes
+
+namespace BealLayers.QuinticCubes
+
+/-- The two opposite primitive roots force a 25-torsion element in
+the residue field at either coincidence of the conjugate triple. -/
+theorem inverse_pair_fifth_order {F:Type*} [Field F] {e X Y U:F}
+    (ep:IsPrimitiveRoot e 5)
+    (root : ∀η:F, (η=e ∨ η=e^4) → Y-η^4*U≠0 →
+      ∃r:F,X-η*U=η*(Y-η^4*U)*r^5)
+    (branch : (U=0 ∧ X≠0 ∧ Y≠0) ∨ (U≠0 ∧ X+Y=U ∧ X*Y=0)) :
+    ∃s:F,orderOf s=25 := by
+  classical
+  let := (⟨Nat.prime_five⟩:Fact (Nat.Prime 5))
+  have e5:=ep.pow_eq_one
+  have en:e≠0:=(ep.isUnit (by decide)).ne_zero
+  have e1:=ep.ne_one (by decide)
+  have f1:e^4≠1:=mt (ep.pow_eq_one_iff_dvd 4).mp (by decide)
+  have e16:(e^4)^4=e := by rw [←pow_mul,show 4*4=5*3+1 by decide,pow_succ,pow_mul,e5,one_pow,one_mul]
+  have first := root e (by simp)
+  have second := root (e^4) (by simp)
+  rw [e16] at second
+  have finish {s g:F} (sg:s^5=g) (gp:IsPrimitiveRoot g 5) :
+      orderOf s=25 := by
+    apply orderOf_eq_prime_pow (p:=5) (n:=1)
+    · rw [pow_one,sg];exact gp.ne_one (by decide)
+    · change s^(5*5)=1;rw [pow_mul,sg,gp.pow_eq_one]
+  rcases branch with ⟨rfl,Xn,Yn⟩|⟨Un,st,xy⟩
+  · simp only [mul_zero,sub_zero] at first second
+    obtain ⟨s,ss⟩:=first Yn
+    obtain ⟨t,tt⟩:=second Yn
+    have sn:s≠0 := by intro v;rw [v,zero_pow (by decide : (5:ℕ)≠0),mul_zero] at ss;exact Xn ss
+    refine ⟨t/s,finish (g:=e^2) ?_ (ep.pow_of_coprime 2 (by decide))⟩
+    rw [div_pow,div_eq_iff (pow_ne_zero _ sn)]
+    apply mul_left_cancel₀ Yn
+    linear_combination e*(ss-tt)-Y*t^5*e5
+  · rcases mul_eq_zero.mp xy with z|z
+    · have yu:Y=U := by simpa only [z,zero_add] using st
+      have ne {k:F} (kn:k≠1) : Y-k*U≠0 := by rw [yu,show U-k*U=(1-k)*U by ring];exact mul_ne_zero (sub_ne_zero.mpr kn.symm) Un
+      obtain ⟨s,ss⟩:=first (ne f1)
+      obtain ⟨t,tt⟩:=second (ne e1)
+      rw [z,yu,zero_sub] at ss tt
+      have s5:(e^4-1)*s^5=1 := by
+        apply mul_left_cancel₀ (mul_ne_zero en Un);linear_combination ss
+      have t5:(e-1)*t^5=1 := by
+        apply mul_left_cancel₀ (mul_ne_zero (pow_ne_zero 4 en) Un);linear_combination tt
+      have tn:t≠0 := by intro h;rw [h] at t5;simp at t5
+      refine ⟨-s/t,finish (g:=e) ?_ ep⟩
+      rw [div_pow,(by decide : Odd 5).neg_pow,div_eq_iff (pow_ne_zero _ tn)]
+      apply mul_left_cancel₀ (sub_ne_zero.mpr e1)
+      linear_combination e*s5-e*t5-s^5*e5
+    · have xu:X=U := by simpa only [z,add_zero] using st
+      have ne {k:F} (kn:k≠0) : Y-k*U≠0 := by rw [z,zero_sub,neg_ne_zero];exact mul_ne_zero kn Un
+      obtain ⟨s,ss⟩:=first (ne (pow_ne_zero _ en))
+      obtain ⟨t,tt⟩:=second (ne en)
+      rw [z,xu,zero_sub] at ss tt
+      have s5:s^5=e-1 := by apply mul_left_cancel₀ Un;linear_combination ss-U*s^5*e5
+      have t5:t^5=e^4-1 := by apply mul_left_cancel₀ Un;linear_combination tt-U*t^5*e5
+      have tn:t≠0 := by intro h;rw [h,zero_pow (by decide : (5:ℕ)≠0)] at t5;exact f1 (by linear_combination -t5)
+      refine ⟨-s/t,finish (g:=e) ?_ ep⟩
+      rw [div_pow,(by decide : Odd 5).neg_pow,div_eq_iff (pow_ne_zero _ tn),s5,t5]
+      linear_combination -e5
+
+end BealLayers.QuinticCubes
+
+namespace BealLayers.QuinticCubes
+open NumberField Polynomial
+open scoped NumberField
+
+private theorem evaluate_ratio {R F:Type*} [CommRing R] [Field F] (f:R→+*F)
+    {A B η w h:R} (d:h^5∣B) (eq:A*h^5=η*B*w^5) (bn:f B≠0) :
+    ∃s:F,f A=f η*f B*s^5 := by
+  obtain ⟨g,eg⟩:=d
+  have hn:f h≠0 := by intro z;apply bn;rw [eg,map_mul,map_pow,z,zero_pow (by decide : (5:ℕ)≠0),zero_mul]
+  refine ⟨f w/f h,?_⟩
+  rw [div_pow,←mul_div_assoc,eq_div_iff (pow_ne_zero 5 hn)]
+  simpa only [map_mul,map_pow] using congrArg f eq
+
+theorem regular_quintic_field_criterion (K:Type*) [Field K] [NumberField K] [IsCyclotomicExtension {15} ℚ K]
+    {x y:ℤ} {b:ℕ} (L:SignedPowerLayer x y b 5)
+    (cover : let η:=(fifteenth_root K)^3
+             let A:=eisenstein_in_fifteenth K L.z-η*(L.u:𝓞 K)
+             let B:=eisenstein_in_fifteenth K (star L.z)-η^4*(L.u:𝓞 K)
+             ∃w h:𝓞 K, Associated A (w^5) ∧ Associated B (h^5) ∧ A*h^5=η*B*w^5)
+    {F:Type*} [Field F] {γ:F} (γp:IsPrimitiveRoot γ 15)
+    (branch : ((L.u:F)=0 ∧ (L.v:F)≠0) ∨
+      ((L.u:F)≠0 ∧ (L.v:F)=0 ∧ ((tr L.z:ℤ):F)=(L.u:F))) :
+    ∃s:F,orderOf s=25 := by
+  let η:𝓞 K:=(fifteenth_root K)^3
+  let A:=eisenstein_in_fifteenth K L.z-η*(L.u:𝓞 K)
+  let B:=eisenstein_in_fifteenth K (star L.z)-η^4*(L.u:𝓞 K)
+  obtain ⟨w,h,aw,bh,eq⟩:=cover
+  change A*h^5=η*B*w^5 at eq
+  change Associated B (h^5) at bh
+  have lift {g:F} (gp:IsPrimitiveRoot g 15) : ∃f:𝓞 K→ₐ[ℤ]F,f (fifteenth_root K)=g := by
+    apply specialize_fifteenth
+    rw [←eval_map_algebraMap]
+    change eval g (map (Int.castRingHom F) (cyclotomic 15 ℤ))=0
+    rw [map_cyclotomic_int];exact gp.isRoot_cyclotomic (by decide)
+  obtain ⟨f,hf⟩:=lift γp
+  obtain ⟨k,hk⟩:=lift (γp.pow_of_coprime 4 (by decide))
+  let e:=γ^3
+  let X:=f (eisenstein_in_fifteenth K L.z)
+  let Y:=f (eisenstein_in_fifteenth K (star L.z))
+  have eqf (z:E) : k (eisenstein_in_fifteenth K z)=f (eisenstein_in_fifteenth K z) := by
+    obtain ⟨a,b⟩:=z
+    change k (a • (1:𝓞 K)+b • (fifteenth_root K)^5)=f (a • (1:𝓞 K)+b • (fifteenth_root K)^5)
+    simp only [zsmul_eq_mul,mul_one,map_add,map_mul,map_intCast,map_pow,hk,hf]
+    rw [←pow_mul,show 4*5=15+5 by decide,pow_add,γp.pow_eq_one,one_mul]
+  have fe:f η=e := by dsimp only [η,e];rw [map_pow,hf]
+  have ke:k η=e^4 := by dsimp only [η,e];rw [map_pow,hk];ring
+  have prod : X*Y=(L.v:F) := by
+    dsimp only [X,Y];rw [←map_mul,←map_mul,←QuadraticAlgebra.algebraMap_norm_eq_mul_star,L.norm,map_natCast,map_natCast,map_natCast]
+  have st:X+Y=((tr L.z:ℤ):F) := by
+    have v (z:E):z+star z=algebraMap ℤ E (tr z) := by
+      obtain ⟨a,b⟩:=z
+      ext
+      · change a+(a+-1*b)=2*a-b;ring
+      · change b+-b=0;ring
+    dsimp only [X,Y];rw [←map_add,←map_add,v,algebraMap_int_eq]
+    change f (eisenstein_in_fifteenth K ((tr L.z:ℤ):E))=_
+    rw [map_intCast,map_intCast]
+  apply inverse_pair_fifth_order (X:=X) (Y:=Y) (U:=(L.u:F))
+    (show IsPrimitiveRoot e 5 from γp.pow (by decide) (by decide : 15=3*5))
+  · intro θ choices nz
+    rcases choices with rfl|rfl
+    · have aF:f A=X-e*(L.u:F) := by dsimp only [A,X];rw [map_sub,map_mul,fe,map_natCast]
+      have bF:f B=Y-e^4*(L.u:F) := by dsimp only [B,Y];rw [map_sub,map_mul,map_pow,fe,map_natCast]
+      obtain ⟨s,ss⟩:=evaluate_ratio f.toRingHom bh.symm.dvd eq (bF ▸ nz)
+      exact ⟨s,by simpa only [AlgHom.toRingHom_eq_coe,AlgHom.coe_toRingHom,aF,bF,fe] using ss⟩
+    · have aK:k A=X-e^4*(L.u:F) := by dsimp only [A,X];rw [map_sub,map_mul,ke,map_natCast,eqf]
+      have bK:k B=Y-(e^4)^4*(L.u:F) := by dsimp only [B,Y];rw [map_sub,map_mul,map_pow,ke,map_natCast,eqf]
+      obtain ⟨s,ss⟩:=evaluate_ratio k.toRingHom bh.symm.dvd eq (bK ▸ nz)
+      exact ⟨s,by simpa only [AlgHom.toRingHom_eq_coe,AlgHom.coe_toRingHom,aK,bK,ke] using ss⟩
+  · rcases branch with ⟨zu,vn⟩|⟨un,vz,tt⟩
+    · have mn:X*Y≠0 := fun h=>vn (prod.symm.trans h)
+      exact Or.inl ⟨zu,(mul_ne_zero_iff.mp mn).1,(mul_ne_zero_iff.mp mn).2⟩
+    · exact Or.inr ⟨un,st.trans tt,prod.trans vz⟩
+
+theorem field_has_fifteenth_root {q:ℕ} (qp:q.Prime) (q3:q≠3) (q5:q≠5) :
+    letI : Fact q.Prime:=⟨qp⟩
+    ∃γ:GaloisField q 4,IsPrimitiveRoot γ 15 := by
+  let := (⟨qp⟩:Fact q.Prime)
+  let F:=GaloisField q 4
+  let := Fintype.ofFinite F
+  have cop : q.Coprime 15 := qp.coprime_iff_not_dvd.mpr (by
+    intro h
+    rcases qp.dvd_mul.mp (show q∣3*5 from h) with h|h
+    · exact q3 ((Nat.prime_dvd_prime_iff_eq qp Nat.prime_three).mp h)
+    · exact q5 ((Nat.prime_dvd_prime_iff_eq qp Nat.prime_five).mp h))
+  obtain ⟨w,hw⟩ := (ZMod.isUnit_iff_coprime q 15).mpr cop
+  have modh : q^4 ≡ 1 [MOD 15] := (ZMod.natCast_eq_natCast_iff ..).mp (by
+    push_cast;rw [←hw];exact (congrArg (fun a:(ZMod 15)ˣ => (a:ZMod 15))
+      ((by decide +kernel : ∀a:(ZMod 15)ˣ,a^4=1) w)))
+  have qpos : 0<q^4:=Nat.pow_pos qp.pos
+  have dv:= (Nat.modEq_iff_dvd' (by omega : 1≤q^4)).mp modh.symm
+  have fc:Nat.card F=q^4:=GaloisField.card q 4 (by decide)
+  have card:Nat.card Fˣ=q^4-1 := by rw [Nat.card_units,fc]
+  obtain ⟨g,hg⟩:=IsCyclic.exists_ofOrder_eq_natCard (α:=Fˣ)
+  have gp:IsPrimitiveRoot (g:F) (q^4-1) := IsPrimitiveRoot.coe_units_iff.mpr
+    (IsPrimitiveRoot.iff_orderOf.mpr (hg.trans card))
+  obtain ⟨k,hk⟩:=dv
+  have ls:=Nat.pow_le_pow_left qp.two_le 4
+  exact ⟨(g:F)^k,gp.pow (by omega) (hk.trans (mul_comm ..))⟩
+
+end BealLayers.QuinticCubes
+
+namespace BealLayers.QuinticCubes
+
+/-- Every base prime, including primes on the coincident trace and norm
+components, is a fourth root of one modulo twenty-five. -/
+theorem regular_quintic_base_prime_fourth {x y:ℤ} {b q:ℕ} (L:SignedPowerLayer x y b 5)
+    (nu:¬5∣L.u) (qp:q.Prime) (qd:q∣b) : 25∣q^4-1 := by
+  let := (⟨qp⟩:Fact q.Prime)
+  let F:=GaloisField q 4
+  let := Fintype.ofFinite F
+  have either:=qp.dvd_mul.mp (show q∣L.u*L.v by simpa only [←L.base] using qd)
+  have q3:q≠3 := by rintro rfl;rcases either with h|h;exact L.no_three h;exact (by decide : ¬3∣3-1) (L.split 3 qp h)
+  have q5:q≠5 := by rintro rfl;rcases either with h|h;exact nu h;exact (by decide : ¬3∣5-1) (L.split 5 qp h)
+  obtain ⟨γ,gp⟩:=field_has_fifteenth_root qp q3 q5
+  by_cases plain : q∣L.v ∧ ¬(q:ℤ)∣tr L.z-(L.u:ℤ)
+  · have d:=fifth_norm_prime_order_twentyfive L nu qp plain.1 plain.2
+    have d' : q-1∣q^4-1 := by simpa using Nat.sub_dvd_pow_sub_pow q 1 4
+    exact (show 25∣75 by decide).trans (d.trans d')
+  have br : ((L.u:F)=0 ∧ (L.v:F)≠0) ∨
+      ((L.u:F)≠0 ∧ (L.v:F)=0 ∧ ((tr L.z:ℤ):F)=(L.u:F)) := by
+    rcases either with qu|qv
+    · exact Or.inl ⟨(CharP.cast_eq_zero_iff F q _).mpr qu,fun d => (Nat.not_coprime_of_dvd_of_dvd qp.one_lt
+        qu ((CharP.cast_eq_zero_iff F q _).mp d)) L.cop⟩
+    · have rt : (q:ℤ)∣tr L.z-(L.u:ℤ) := Classical.byContradiction fun n => plain ⟨qv,n⟩
+      have rz:=(CharP.intCast_eq_zero_iff F q _).mpr rt
+      push_cast at rz
+      exact Or.inr ⟨fun d => (Nat.not_coprime_of_dvd_of_dvd qp.one_lt ((CharP.cast_eq_zero_iff F q _).mp d) qv) L.cop,
+        (CharP.cast_eq_zero_iff F q _).mpr qv,sub_eq_zero.mp rz⟩
+  have crit (K:Type) [Field K] [NumberField K] [IsCyclotomicExtension {15} ℚ K] :
+      ∃s:F,orderOf s=25 := regular_quintic_field_criterion K L (regular_cyclotomic_unit_class K L nu) gp br
+  have ent : ∃s:F,orderOf s=25 := by
+    apply @crit (CyclotomicField 15 ℚ) _ _ ?_
+    convert! CyclotomicField.isCyclotomicExtension 15 ℚ using 1 <;> exact Subsingleton.elim _ _
+  obtain ⟨s,ord⟩:=ent
+  have sn:s≠0 := by intro h;rw [h,orderOf_zero] at ord;omega
+  have pow:=FiniteField.pow_card_sub_one_eq_one s sn
+  have fc:Fintype.card F=q^4 := Nat.card_eq_fintype_card.symm.trans (GaloisField.card q 4 (by decide))
+  rw [fc] at pow
+  exact ord ▸ orderOf_dvd_of_pow_eq_one pow
+
+end BealLayers.QuinticCubes
+
+namespace BealLayers.QuinticCubes
+
+/-- In a primitive signed sum of two nonzero cubes equalling a positive
+fifth power, one of the two cube bases is a multiple of 125 and every
+prime dividing the fifth-power base is a fourth root of one modulo 25. -/
+theorem signed_cubic_quintic_base_frobenius {x y:ℤ} {z:ℕ} (xn:x≠0) (yn:y≠0)
+    (zp:0<z) (xy:IsCoprime x y) (eq:x^3+y^3=(z:ℤ)^5) :
+    Odd z ∧ ((125:ℤ)∣x ∨ (125:ℤ)∣y) ∧ ∀q:ℕ,q.Prime→q∣z→25∣q^4-1 := by
+  have zn : (z:ℤ)≠0 := by exact_mod_cast zp.ne'
+  obtain ⟨L⟩:=signed_power_layer xn yn zp xy eq (signed_ramified_cubes_fifth xy zn eq) (by decide) (by decide)
+  have zc:z.Coprime 15 := by simpa only [Int.natAbs_natCast] using signed_cubes_fifth_coprime_fifteen xy zn eq
+  have zu:L.u∣z:=⟨L.v,L.base⟩
+  have nu:¬5∣L.u:=fun d=>(Nat.not_coprime_of_dvd_of_dvd (by decide : 1<5) (d.trans zu) (by decide)) zc
+  have mark:=fun q (qp:q.Prime) (qd:q∣z)=>regular_quintic_base_prime_fourth L nu qp qd
+  have pr:=fifth_cube_input_multiple_125 L mark
+  have c5 (n:ℤ) (hn:¬5∣n.natAbs) : IsCoprime (125:ℤ) n := by
+    have co:IsCoprime (5:ℤ) n := Int.isCoprime_iff_nat_coprime.mpr
+      (by simpa using Nat.prime_five.coprime_iff_not_dvd.mpr hn)
+    exact co.pow_left (m:=3)
+  have od : Odd z := by
+    have nt : ¬2∣z := fun d => (by decide : ¬25∣2^4-1) (mark 2 Nat.prime_two d)
+    exact ⟨z/2, by omega⟩
+  refine ⟨od,?_,mark⟩
+  by_cases dx : 5∣x.natAbs
+  · have dy : ¬5∣y.natAbs := fun d => (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<5) dx d)
+      (Int.isCoprime_iff_nat_coprime.mp xy)
+    exact Or.inl ((c5 y dy).dvd_of_dvd_mul_right pr)
+  · exact Or.inr ((c5 x dx).dvd_of_dvd_mul_left pr)
+
+end BealLayers.QuinticCubes
+
+namespace BealLayers.QuinticCubes
+
+private theorem fifth_equal_lift {p q:ℤ} (eq:(p:ZMod 125)=(q:ZMod 125)) :
+    (p:ZMod 625)^5=(q:ZMod 625)^5 := by
+  obtain ⟨k,hk⟩: (125:ℤ)∣p-q := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 125).mp
+    (by push_cast;exact sub_eq_zero.mpr eq)
+  have pp:p=q+125*k := by linarith
+  have dvd:(625:ℤ)∣p^5-q^5 := ⟨k*q^4+250*k^2*q^3+31250*k^3*q^2+1953125*k^4*q+48828125*k^5,by rw [pp];ring⟩
+  have eq':=(ZMod.intCast_zmod_eq_zero_iff_dvd _ 625).mpr dvd
+  push_cast at eq';exact sub_eq_zero.mp eq'
+
+/-- One cube base vanishes modulo 625 and the other is a fourth root of
+one there. The fifth-power base is its inverse modulo 125. -/
+theorem signed_cubic_quintic_joint_residues {x y:ℤ} {z:ℕ} (xn:x≠0) (yn:y≠0)
+    (zp:0<z) (xy:IsCoprime x y) (eq:x^3+y^3=(z:ℤ)^5) :
+    (((625:ℤ)∣x ∧ (y:ZMod 625)^4=1) ∨ ((625:ℤ)∣y ∧ (x:ZMod 625)^4=1)) ∧
+      (z:ZMod 125)^4=1 ∧ (z:ZMod 125)*((x:ZMod 125)+(y:ZMod 125))=1 := by
+  have zn:(z:ℤ)≠0:=by exact_mod_cast zp.ne'
+  obtain ⟨L⟩:=signed_power_layer xn yn zp xy eq (signed_ramified_cubes_fifth xy zn eq) (by decide) (by decide)
+  have zc:z.Coprime 15:=by simpa only [Int.natAbs_natCast] using signed_cubes_fifth_coprime_fifteen xy zn eq
+  have nu:¬5∣L.u:=fun d=>(Nat.not_coprime_of_dvd_of_dvd (by decide : 1<5)
+    (d.trans (show L.u∣z from ⟨L.v,L.base⟩)) (by decide)) zc
+  obtain ⟨u4,vu,z4⟩:=regular_quintic_higher_residues L nu (fun _ qp qd => regular_quintic_base_prime_fourth L nu qp qd)
+  have sum125:(x:ZMod 125)+(y:ZMod 125)=(L.u:ZMod 125)^5:=by exact_mod_cast congrArg (Int.castRingHom (ZMod 125)) L.linear
+  have sum625:(x:ZMod 625)+(y:ZMod 625)=(L.u:ZMod 625)^5:=by exact_mod_cast congrArg (Int.castRingHom (ZMod 625)) L.linear
+  have unit625: ((L.u:ZMod 625)^5)^4=1 := by
+    have h:=fifth_equal_lift (p:=(L.u:ℤ)^4) (q:=1) (by simpa only [Int.cast_pow,Int.cast_natCast,Int.cast_one] using u4)
+    simp only [Int.cast_pow,Int.cast_natCast,Int.cast_one,one_pow,←pow_mul] at h ⊢
+    exact h
+  have xy0:(625:ℤ)∣x*y:= by
+    have h:=fifth_equal_lift (p:=(L.v:ℤ)) (q:=(L.u:ℤ)^2) (by simpa only [Int.cast_pow,Int.cast_natCast] using vu)
+    simp only [Int.cast_natCast,Int.cast_pow] at h
+    have quad:(x:ZMod 625)^2-x*y+y^2=(L.v:ZMod 625)^5 := by exact_mod_cast congrArg (Int.castRingHom (ZMod 625)) L.quadratic
+    have prod:3*(x:ZMod 625)*(y:ZMod 625)=0 := by
+      linear_combination ((x:ZMod 625)+(y:ZMod 625)+(L.u:ZMod 625)^5)*sum625-quad-h
+    apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ 625).mp
+    push_cast
+    calc (x:ZMod 625)*y = 417*(3*x*y) := by rw [show (417:ZMod 625)*(3*x*y)=(417*3)*(x*y) by ring,show (417:ZMod 625)*3=1 by decide,one_mul]
+         _=0 := by rw [prod,mul_zero]
+  have c5 (n:ℤ) (hn:¬5∣n.natAbs) : IsCoprime (625:ℤ) n := by
+    have co:IsCoprime (5:ℤ) n := Int.isCoprime_iff_nat_coprime.mpr
+      (by simpa using Nat.prime_five.coprime_iff_not_dvd.mpr hn)
+    exact co.pow_left (m:=4)
+  refine ⟨?_,z4,?_⟩
+  · by_cases dx : 5∣x.natAbs
+    · have dy : ¬5∣y.natAbs := fun d=>(Nat.not_coprime_of_dvd_of_dvd (by decide : 1<5) dx d)
+        (Int.isCoprime_iff_nat_coprime.mp xy)
+      have xd:=(c5 y dy).dvd_of_dvd_mul_right xy0
+      have x0:=(ZMod.intCast_zmod_eq_zero_iff_dvd _ 625).mpr xd
+      exact Or.inl ⟨xd,by rw [x0,zero_add] at sum625;rw [sum625];exact unit625⟩
+    · have yd:=(c5 x dx).dvd_of_dvd_mul_left xy0
+      have y0:=(ZMod.intCast_zmod_eq_zero_iff_dvd _ 625).mpr yd
+      exact Or.inr ⟨yd,by rw [y0,add_zero] at sum625;rw [sum625];exact unit625⟩
+  · rw [L.base,Nat.cast_mul,vu,sum125,show (L.u:ZMod 125)*(L.u:ZMod 125)^2*(L.u:ZMod 125)^5=((L.u:ZMod 125)^4)^2 by ring,u4,one_pow]
+
+end BealLayers.QuinticCubes
+
+namespace BealLayers.QuinticCubes
+
+private theorem higher_horizontal_size {x y:ℤ} {b:ℕ} (L:SignedPowerLayer x y b 5) (nu:¬5∣L.u)
+    (mark:∀q:ℕ,q.Prime→q∣b→25∣q^4-1) (h:(L.u:ZMod 125)^4=1) : 751 ≤ L.u := by
+  obtain ⟨p,pp,pu,pc⟩:=regular_quintic_horizontal_prime L nu
+  have lp : 149≤p := by
+    have p2:=pp.two_le
+    obtain ⟨k,hk⟩:=pp.odd_of_ne_two (by rintro rfl;norm_num at pc)
+    rcases pc with ⟨w,hw⟩|⟨w,hw⟩ <;> omega
+  by_contra! small
+  obtain ⟨g,pg⟩:=pu
+  have gl:g<6:= by
+    by_contra! he
+    have big:=Nat.mul_le_mul lp he
+    omega
+  have gd:g∣b:= (show g∣L.u from ⟨p,pg.trans (mul_comm ..)⟩).trans ⟨L.v,L.base⟩
+  have gp:0<g:=Nat.pos_of_mul_pos_left (pg ▸ L.u_pos)
+  have g4:=fourth_units_of_prime_support mark g gp gd
+  have one:g=1 := (by decide +kernel : ∀ i : Fin 6, (0 < i.val) → (i.val:ZMod 25)^4=1 → i.val=1) ⟨g,gl⟩ gp g4
+  rw [one,mul_one] at pg
+  rw [pg] at small h
+  exact (by decide +kernel : ∀i:Fin 751,i.val.Prime → (75∣i.val-1 ∨ 75∣i.val+1) →
+    (i.val:ZMod 125)^4≠1) ⟨p,small⟩ pp pc h
+
+/-- The translated norm forces a lower bound on the fifth-power base
+without enumerating input values in the cubic equation. -/
+theorem signed_cubic_quintic_large_base {x y:ℤ} {z:ℕ} (xn:x≠0) (yn:y≠0)
+    (zp:0<z) (xy:IsCoprime x y) (eq:x^3+y^3=(z:ℤ)^5) : 42427811839 ≤ z := by
+  have zn:(z:ℤ)≠0:=by exact_mod_cast zp.ne'
+  obtain ⟨L⟩:=signed_power_layer xn yn zp xy eq (signed_ramified_cubes_fifth xy zn eq) (by decide) (by decide)
+  have zc:z.Coprime 15:=by simpa only [Int.natAbs_natCast] using signed_cubes_fifth_coprime_fifteen xy zn eq
+  have nu:¬5∣L.u:=fun d=>(Nat.not_coprime_of_dvd_of_dvd (by decide : 1<5)
+    (d.trans (show L.u∣z from ⟨L.v,L.base⟩)) (by decide)) zc
+  have mark:=fun q (qp:q.Prime) (qd:q∣z)=>regular_quintic_base_prime_fourth L nu qp qd
+  obtain ⟨u4,vu,_,tu⟩:=regular_quintic_higher_residues_with_trace L nu mark
+  have us:=higher_horizontal_size L nu mark u4
+  obtain ⟨r,n,rp,np,vr,_,_,rh,mass,_⟩:=exact_regular_quintic_norm_split L nu
+  have r1:r≠1:=by intro h;rw [h] at rh;exact translated_norm_nonunit L (by simpa using rh.symm)
+  have r5:(r:ZMod 125)^5=(L.u:ZMod 125)^2 := by
+    have e:=congrArg (fun x:ℤ=>(x:ZMod 125)) rh
+    push_cast at e;rw [vu,tu] at e;linear_combination e
+  have r10:(r:ZMod 125)^10=1:=by rw [show 10=5*2 by decide,pow_mul,r5,←pow_mul];exact u4
+  have rd:r∣z:= (show r∣L.v from ⟨n,vr⟩).trans ⟨L.u,L.base.trans (mul_comm ..)⟩
+  have r2:¬2∣r:=fun d=>(by decide : ¬25∣2^4-1) (mark 2 Nat.prime_two (d.trans rd))
+  have rs:49≤r:=by
+    by_contra! small
+    exact (by decide +kernel : ∀i:Fin 49,i.val≠1 → ¬2∣i.val → (i.val:ZMod 125)^10≠1) ⟨r,small⟩ r1 r2 r10
+  have rn:r^4<5*n := by
+    by_contra! ng
+    have im:=Nat.mul_le_mul_right (n^4) ng
+    rw [vr,mul_pow] at mass
+    nlinarith only [mass,im]
+  have rb:=Nat.pow_le_pow_left rs 4
+  have ns:1152961≤n := by norm_num at rb;omega
+  rw [L.base,vr]
+  exact Nat.mul_le_mul us (Nat.mul_le_mul rs ns)
+
+end BealLayers.QuinticCubes
+
+namespace BealLayers.QuinticCubes
+
+private def auxiliary_condition (p:ℕ) := ∀ s v:ZMod p, v≠0 →
+  s^5-5*s^3*v+5*s*v^2=1 → ∀ i:ZMod p,3*i^2=4*v-s^2 → v^5=1
+
+set_option maxRecDepth 20000 in
+private theorem aux11 : auxiliary_condition 11 := by unfold auxiliary_condition;decide +kernel
+set_option maxRecDepth 20000 in
+private theorem aux31 : auxiliary_condition 31 := by unfold auxiliary_condition;decide +kernel
+set_option maxRecDepth 20000 in
+private theorem aux61 : auxiliary_condition 61 := by unfold auxiliary_condition;decide +kernel
+
+private theorem auxiliary_cube_prime {x y:ℤ} {b p:ℕ} (L:SignedPowerLayer x y b 5) (pp:p.Prime)
+    (p3:(3:ZMod p)≠0) (pb:¬p∣b) (aux:auxiliary_condition p) : (p:ℤ)∣x*y := by
+  let := (⟨pp⟩:Fact p.Prime)
+  let u:ZMod p:=L.u
+  let v:ZMod p:=L.v
+  let t:ZMod p:=tr L.z
+  let i:ZMod p:=L.z.im
+  have un:u≠0 := fun h=>pb (((ZMod.natCast_eq_zero_iff _ _).mp h).trans ⟨L.v,L.base⟩)
+  have vn:v≠0 := fun h=>pb (((ZMod.natCast_eq_zero_iff _ _).mp h).trans ⟨L.u,L.base.trans (mul_comm ..)⟩)
+  have e:t^5-5*t^3*v+5*t*v^2=u^5 := by
+    have h:=L.power_trace
+    rw [trace_power_five,L.norm] at h
+    have E:=congrArg (fun x:ℤ=>(x:ZMod p)) h
+    push_cast at E;exact E
+  have di:3*i^2=4*v-t^2 := by
+    have h:3*L.z.im^2=4*(L.v:ℤ)-(tr L.z)^2 := by rw [←L.norm,eis_norm];dsimp [tr];ring
+    have E:=congrArg (fun x:ℤ=>(x:ZMod p)) h
+    push_cast at E;exact E
+  have scaled : (t/u)^5-5*(t/u)^3*(v/u^2)+5*(t/u)*(v/u^2)^2=1 := by
+    field_simp;linear_combination e
+  have scaledI : 3*(i/u)^2=4*(v/u^2)-(t/u)^2 := by
+    field_simp;linear_combination di
+  have V:=aux (t/u) (v/u^2) (div_ne_zero vn (pow_ne_zero _ un)) scaled (i/u) scaledI
+  rw [div_pow,div_eq_one_iff_eq (pow_ne_zero _ (pow_ne_zero _ un))] at V
+  have sum:(x:ZMod p)+(y:ZMod p)=u^5:=by
+    have E:=congrArg (fun x:ℤ=>(x:ZMod p)) L.linear
+    push_cast at E;exact E
+  have quad:(x:ZMod p)^2-x*y+y^2=v^5:=by
+    have E:=congrArg (fun x:ℤ=>(x:ZMod p)) L.quadratic
+    push_cast at E;exact E
+  have prod:(3:ZMod p)*((x:ZMod p)*y)=0 := by
+    linear_combination ((x:ZMod p)+(y:ZMod p)+u^5)*sum-quad-V
+  apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp
+  push_cast;exact (mul_eq_zero.mp prod).resolve_left p3
+
+/-- Auxiliary reductions of the normalized trace and discriminant force
+each of 11, 31 and 61 to divide a cube base. -/
+theorem signed_cubic_quintic_auxiliary_divisors {x y:ℤ} {z:ℕ} (xn:x≠0) (yn:y≠0)
+    (zp:0<z) (xy:IsCoprime x y) (eq:x^3+y^3=(z:ℤ)^5) : (26001250:ℤ)∣x*y := by
+  have zn:(z:ℤ)≠0:=by exact_mod_cast zp.ne'
+  obtain ⟨L⟩:=signed_power_layer xn yn zp xy eq (signed_ramified_cubes_fifth xy zn eq) (by decide) (by decide)
+  obtain ⟨od,_,mark⟩:=signed_cubic_quintic_base_frobenius xn yn zp xy eq
+  have N (p:ℕ) (pp:p.Prime) (no:¬25∣p^4-1) : ¬p∣z:=fun d=>no (mark p pp d)
+  have d11:=auxiliary_cube_prime L (by decide : Nat.Prime 11) (by decide) (N 11 (by decide) (by decide)) aux11
+  have d31:=auxiliary_cube_prime L (by decide : Nat.Prime 31) (by decide) (N 31 (by decide) (by decide)) aux31
+  have d61:=auxiliary_cube_prime L (by decide : Nat.Prime 61) (by decide) (N 61 (by decide) (by decide)) aux61
+  have d625:(625:ℤ)∣x*y:=by
+    rcases (signed_cubic_quintic_joint_residues xn yn zp xy eq).1 with h|h
+    · exact dvd_mul_of_dvd_left h.1 y
+    · exact dvd_mul_of_dvd_right h.1 x
+  have d2:(2:ℤ)∣x*y:=by
+    have h:=congrArg (fun n:ℤ=>(n:ZMod 2)) eq
+    push_cast at h
+    have zo:(z:ZMod 2)≠0:=fun e=>od.not_two_dvd_nat ((ZMod.natCast_eq_zero_iff _ _).mp e)
+    have zz:(z:ZMod 2)=1 := (by decide : ∀a:ZMod 2,a≠0→a=1) _ zo
+    have sum:(x:ZMod 2)^3+(y:ZMod 2)^3=1 := by simpa only [zz,one_pow] using h
+    apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp
+    push_cast;exact (by decide : ∀a c:ZMod 2,a^3+c^3=1→a*c=0) _ _ sum
+  have a : (2*11:ℤ)∣x*y := (show IsCoprime (2:ℤ) 11 by norm_num).mul_dvd d2 d11
+  have b : (22*31:ℤ)∣x*y := (show IsCoprime (22:ℤ) 31 by norm_num).mul_dvd a d31
+  have c : (682*61:ℤ)∣x*y := (show IsCoprime (682:ℤ) 61 by norm_num).mul_dvd b d61
+  exact (show IsCoprime (41602:ℤ) 625 by norm_num).mul_dvd c d625
 
 end BealLayers.QuinticCubes

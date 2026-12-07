@@ -139,7 +139,18 @@
     "BealLayers.QuinticCubes.first_norm_character_is_attained",
     "BealLayers.QuinticCubes.signed_cubic_quintic_conductor_bound",
     "BealLayers.QuinticCubes.regular_cyclotomic_linear_fifth",
-    "BealLayers.FifteenthCyclotomic.fifteen_pid"
+    "BealLayers.FifteenthCyclotomic.fifteen_pid",
+    "BealLayers.QuinticCubes.regular_cyclotomic_unit_class",
+    "BealLayers.QuinticCubes.regular_quintic_base_prime_fourth",
+    "BealLayers.QuinticCubes.fifth_cube_input_multiple_125",
+    "BealLayers.QuinticCubes.signed_cubic_quintic_base_frobenius",
+    "BealLayers.QuinticCubes.regular_quintic_higher_residues",
+    "BealLayers.QuinticCubes.regular_quintic_base_prime_fourth",
+    "BealLayers.QuinticCubes.signed_cubic_quintic_base_frobenius",
+    "BealLayers.QuinticCubes.regular_quintic_higher_residues_with_trace",
+    "BealLayers.QuinticCubes.signed_cubic_quintic_joint_residues",
+    "BealLayers.QuinticCubes.signed_cubic_quintic_large_base",
+    "BealLayers.QuinticCubes.signed_cubic_quintic_auxiliary_divisors"
   ],
   "BealCubicOrders": [
     "BealLayers.QuinticCubes.signed_cubic_weighted_exponent_bound",
@@ -174,7 +185,11 @@
     "BealLayers.Tangent.primitive_transverse_quantization",
     "BealLayers.PadicMotion.lift_power_layer",
     "BealLayers.PadicMotion.local_output_at_marked_prime",
-    "BealLayers.PadicMotion.finite_prime_sets_admit_layers"
+    "BealLayers.PadicMotion.finite_prime_sets_admit_layers",
+    "BealLayers.PadicMotion.local_output_at_unit",
+    "BealLayers.PadicMotion.locally_liftable_ray_limits",
+    "BealLayers.PadicMotion.finite_local_sets_dense",
+    "BealLayers.PadicMotion.continuous_zero_on_local_rays"
   ],
   "BealCommonOrders": [
     "BealLayers.CommonOrders.chord_factorization",
@@ -215,6 +230,49 @@
     "BealLayers.QuarticSeptic.signed_fourth_pair_seventh",
     "BealLayers.PhiSeven.even_fourth_difference_terminal",
     "BealLayers.PhiSeven.odd_fourth_difference_terminal",
-    "BealLayers.PhiSeven.ramified_seventh_square_twopower"
+    "BealLayers.PhiSeven.ramified_seventh_square_twopower",
+    "BealLayers.SepticDescent.SquareTransfer.signed_seventh_pair_cyclotomic_square",
+    "BealLayers.SepticDescent.SquareTransfer.signed_sevenths_square_real"
+  ],
+  "BealFifthEven": [
+    "BealLayers.Golden.signed_fifths_fourth_golden",
+    "BealLayers.Golden.Legendre.golden_legendre_points",
+    "BealLayers.QuinticTransfer.signed_fifths_square_cyclotomic_square",
+    "BealLayers.QuinticTransfer.signed_fifths_even_cyclotomic_square",
+    "BealLayers.QuinticTransfer.quartic_hessian",
+    "BealLayers.QuinticTransfer.conjugate_twist",
+    "BealLayers.QuinticTransfer.twist_candidates",
+    "BealLayers.QuinticTransfer.rational_quartic_cover",
+    "BealLayers.QuinticTransfer.fifth_pair_square_from_linear_square",
+    "BealLayers.QuinticTransfer.signed_fifths_no_square",
+    "BealLayers.QuinticTransfer.signed_fifths_no_even",
+    "BealLayers.QuinticTransfer.signed_fifths_no_even_difference"
+  ],
+  "BealMixedFrey": [
+    "BealLayers.CubicOddFrey.fourth_power_extraction",
+    "BealLayers.CubicOddFrey.model_invariants",
+    "BealLayers.CubicOddFrey.reduction",
+    "BealLayers.CubicOddFrey.discriminant_valuation",
+    "BealLayers.CubicOddFrey.discriminant_marks",
+    "BealLayers.CubicOddFrey.j_relation"
+  ],
+  "BealSquarefreeFrey": [
+    "BealLayers.CubicOddSquarefreeFrey.square_power_extraction",
+    "BealLayers.CubicOddSquarefreeFrey.model_invariants",
+    "BealLayers.CubicOddSquarefreeFrey.reduction",
+    "BealLayers.CubicOddSquarefreeFrey.discriminant_valuation",
+    "BealLayers.CubicOddSquarefreeFrey.discriminant_marks",
+    "BealLayers.CubicOddSquarefreeFrey.j_relation",
+    "BealLayers.CubicOddSquarefreeFrey.minimal_of_small_discriminant",
+    "BealLayers.CubicOddSquarefreeFrey.additive_at_squarefree_primes",
+    "BealLayers.CubicOddSquarefreeFrey.simultaneous_models",
+    "BealLayers.CubicOddSquarefreeFrey.twin_j_relation",
+    "BealLayers.CubicOddSquarefreeFrey.simultaneous_j"
+  ],
+  "BealGoldenCubes": [
+    "BealLayers.Golden.CubeTransfer.unramified_fifths_cube_dichotomy",
+    "BealLayers.Golden.CubeTransfer.ramified_fifths_cube_single_class",
+    "BealLayers.Golden.CubeTransfer.signed_fifths_cube_three_chambers",
+    "BealLayers.Golden.CubeTransfer.ramified_fifths_deep_golden_root"
   ]
 }
