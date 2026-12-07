@@ -59,7 +59,7 @@ jobs:
       - name: Check out the pull request files
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: c4f5dddbce55a94b7cedef4108effb389e2a9181
+          ref: cefa29591ce3701e05cbfe17bde77345e484337a
           path: submission
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -69,9 +69,11 @@ jobs:
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H2.R1.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.H2.R1.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.H2.R1.lean
@@ -111,11 +113,13 @@ jobs:
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H2.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H2.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H3.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R3.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H3.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R1.H2.R1.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R3.H2.R2.H2.R1.H2.R1.H1.lean
@@ -167,7 +171,7 @@ jobs:
         working-directory: platform
         run: |
           export OMA_FC="$GITHUB_WORKSPACE/pinned-env"
-          python3 ../research/beal-layers/advanced/verify_gluing_submission.py ../research/beal-layers/advanced/cubic_support_submission.json ../submission
-      - name: Build the cubic support module and audit its named theorems
+          python3 ../research/beal-layers/advanced/verify_gluing_submission.py ../research/beal-layers/advanced/local_root_submission.json ../submission
+      - name: Build the local root module and audit its named theorems
         working-directory: pinned-env
-        run: lake env python3 ../research/beal-layers/advanced/verify.py ../research/beal-layers/advanced ../research/beal-layers/advanced/cubic_support_conclusions.json
+        run: lake env python3 ../research/beal-layers/advanced/verify.py ../research/beal-layers/advanced ../research/beal-layers/advanced/local_root_conclusions.json

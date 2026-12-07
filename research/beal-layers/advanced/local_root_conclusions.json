@@ -1,0 +1,33 @@
+{
+  "BealLocalRootLayers": [
+    "BealLayers.LocalGlobal.positive_layer_trace_gap_nonunit",
+    "BealLayers.LocalGlobal.unramified_layer_two_norm_primes",
+    "BealLayers.LocalGlobal.unramified_cubic_two_new_primes",
+    "BealLayers.LocalGlobal.unramified_cubic_support_budget",
+    "BealLayers.LocalGlobal.unramified_three_prime_signature",
+    "BealLayers.LocalGlobal.unramified_odd_cubic_tower_support",
+    "BealLayers.LocalGlobal.unramified_split_prime_obstruction",
+    "BealLayers.LocalGlobal.cubic_ramified_resonant_prime",
+    "BealLayers.LocalGlobal.cubic_ramified_three_prime_signature",
+    "BealLayers.LocalGlobal.cubic_unique_large_linear_period",
+    "BealLayers.LocalGlobal.cubic_single_linear_period",
+    "BealLayers.LocalGlobal.cubic_ramified_three_prime_synchronized",
+    "BealLayers.LocalGlobal.cubic_three_prime_factor_exponents",
+    "BealLayers.LocalGlobal.cubic_ramified_even_output_four",
+    "BealLayers.LocalGlobal.shared_cubic_six_output_four",
+    "BealLayers.LocalGlobal.trace_norm_exceptional_residue",
+    "BealLayers.LocalGlobal.trace_norm_exceptional_cofactor_order",
+    "BealLayers.LocalGlobal.trace_norm_exceptional_factor_order",
+    "BealLayers.LocalGlobal.trace_norm_power_split",
+    "BealLayers.LocalGlobal.trace_norm_eisenstein_root",
+    "BealLayers.LocalGlobal.signed_layer_second_eisenstein_root",
+    "BealLayers.LocalGlobal.unramified_cubic_trace_factor_powers",
+    "BealLayers.LocalGlobal.inert_prime_on_cubic_line",
+    "BealLayers.LocalGlobal.three_prime_cubic_inert_period",
+    "BealLayers.LocalGlobal.small_inert_cubic_output_four",
+    "BealLayers.LocalGlobal.cubic_even_output_four",
+    "BealLayers.LocalGlobal.three_prime_cubic_inert_unique",
+    "BealLayers.LocalGlobal.three_prime_local_root_obstruction",
+    "BealLayers.LocalGlobal.three_prime_maximal_order_period"
+  ]
+}
