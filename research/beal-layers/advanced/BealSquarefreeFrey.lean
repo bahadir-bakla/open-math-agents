@@ -270,34 +270,10 @@ theorem additive_at_squarefree_primes {a b c h s m n p:ℕ} [hp:Fact p.Prime] (p
 
 end BealLayers.CubicOddSquarefreeFrey
 
+
 namespace BealLayers.CubicOddSquarefreeFrey
 open WeierstrassCurve
 open IsDedekindDomain.HeightOneSpectrum IsDiscreteValuationRing
-
-private theorem unit_valuation {p n:ℕ} [Fact p.Prime] :
-    valuation ℚ_[p] (maximalIdeal ℤ_[p]) (n:ℚ_[p])=1 ↔ ¬p∣n := by
-  rw [←map_natCast (algebraMap ℤ_[p] ℚ_[p]),valuation_eq_one_iff_notMem]
-  change ¬ (n:ℤ_[p])∈IsLocalRing.maximalIdeal ℤ_[p] ↔ _
-  rw [←PadicInt.ker_toZMod,RingHom.mem_ker,map_natCast,ZMod.natCast_eq_zero_iff]
-
-private theorem bad_valuation {p n:ℕ} [Fact p.Prime] :
-    valuation ℚ_[p] (maximalIdeal ℤ_[p]) (n:ℚ_[p])<1 ↔ p∣n := by
-  rw [←map_natCast (algebraMap ℤ_[p] ℚ_[p]),valuation_lt_one_iff_mem]
-  change (n:ℤ_[p])∈IsLocalRing.maximalIdeal ℤ_[p] ↔ _
-  rw [←PadicInt.ker_toZMod,RingHom.mem_ker,map_natCast,ZMod.natCast_eq_zero_iff]
-
-private theorem no_constants {p:ℕ} (pp:p.Prime) (p5:5≤p) :
-    ¬p∣1728 ∧ ¬p∣144 := by
-  have n : ¬p∣12 := by
-    intro h
-    have split := pp.dvd_mul.mp (show p∣3*2^2 by simpa using h)
-    have three := Nat.prime_dvd_prime_iff_eq pp Nat.prime_three
-    have two := Nat.prime_dvd_prime_iff_eq pp Nat.prime_two
-    rcases split with t|t
-    · have := three.mp t; omega
-    · have := two.mp (pp.dvd_of_dvd_pow t); omega
-  exact ⟨fun d => n (pp.dvd_of_dvd_pow (show p∣12^3 by simpa using d)),
-    fun d => n (pp.dvd_of_dvd_pow (show p∣12^2 by simpa using d))⟩
 
 theorem signed_reduction {a b c h s m n p:ℕ} [hp:Fact p.Prime] (p5:5≤p) (np:0<n)
     (cop:a.Coprime b) (rep:b=h^2*s) (eq:a^3+c^n=b^(2*m+1)) :
@@ -444,7 +420,7 @@ theorem simultaneous_models {a b c m n:ℕ} (cop:a.Coprime b) (bp:0<b) (cp:0<c)
     (eq:a^3+b^(2*m+1)=c^(2*n+1)) :
     ∃ h s k t:ℕ, b=h^2*s ∧ c=k^2*t ∧
       (∀q:ℕ,q.Prime→¬q^2∣s) ∧ (∀q:ℕ,q.Prime→¬q^2∣t) ∧
-      ∀ (p:ℕ) [hp:Fact p.Prime], 5≤p →
+      ∀ (p:ℕ) [_hp:Fact p.Prime], 5≤p →
         LocalData p (model (a:ℚ_[p]) b h s m) (model (a:ℤ) b h s m) s c (2*n+1) ∧
         LocalData p (model (-(a:ℚ_[p])) c k t n) (model (-(a:ℤ)) c k t n) t b (2*m+1) := by
   obtain ⟨h,s,_,sp,hs,sf⟩ := square_power_extraction b bp
@@ -498,3 +474,6 @@ theorem simultaneous_j {a b c h s k t:ℚ} {m n:ℕ} (sn:s≠0) (tn:t≠0) (bn:b
   convert twin_j_relation bn cn eq using 1 <;> ring
 
 end BealLayers.CubicOddSquarefreeFrey
+
+#print axioms BealLayers.CubicOddSquarefreeFrey.simultaneous_models
+#print axioms BealLayers.CubicOddSquarefreeFrey.simultaneous_j
