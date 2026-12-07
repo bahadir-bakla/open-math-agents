@@ -58,29 +58,41 @@ jobs:
             /data/placeholders.json
             /reductions/BealConjecture.beal_conjecture.R3.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.lean
-      - name: Check out the five submitted files
+      - name: Check out the pull request files
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: cf2e2fbbddfc0abc026890c336434d604c379faf
+          ref: 26102b91ff30e3201374dbdad70fdf4d927f8b22
           path: submission
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.lean
-            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H1.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H2.lean
-      - name: Run the upstream checker on all five files from the pull request
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H2.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H3.lean
+      - name: Run the upstream checker on every submitted file
         working-directory: platform
         run: |
           export OMA_FC="$GITHUB_WORKSPACE/pinned-env"
-          id=BealConjecture.beal_conjecture.R3.H1.R1.H2.R2
-          child="$id.H2.R1"
-          mkdir -p proofs
-          for file in "reductions/$id.lean" "proofs/$id.H1.lean" "reductions/$child.lean" "proofs/$child.H1.lean" "proofs/$child.H2.lean"; do
+          mkdir -p proofs reductions
+          while IFS= read -r file; do
             cp "$GITHUB_WORKSPACE/submission/$file" "$file"
             verdict="$RUNNER_TEMP/$(basename "$file").json"
             bash tools/check.sh "$file" "$verdict"
             python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r["file"],r["verdict"],r["reason"]); assert r["verdict"] == "accepted"' "$verdict"
-          done
+          done <<'FILES'
+          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.lean
+          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.lean
+          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.lean
+          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H1.lean
+          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H1.lean
+          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H2.lean
+          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H1.lean
+          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H2.lean
+          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H3.lean
+          FILES
