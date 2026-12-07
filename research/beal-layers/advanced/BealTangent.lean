@@ -187,6 +187,56 @@ theorem integral_tangent_basis {a b c X Y:ℤ} (ap:0<a) (bp:0<b) (cp:0<c) (xp:0<
 
 end BealLayers.Tangent
 
+namespace BealLayers.Tangent
+
+private theorem common_gradient_dvd_product {d i j a b:ℤ} (cop:IsCoprime a b)
+    (di : d ∣ i*a) (dj : d ∣ j*b) : d∣i*j := by
+  obtain ⟨s,t,e⟩:=cop
+  have f : i*j=(s*j)*(i*a)+(t*i)*(j*b) := by linear_combination -(i*j)*e
+  rw [f]
+  exact dvd_add (dvd_mul_of_dvd_right di _) (dvd_mul_of_dvd_right dj _)
+
+/-- At a primitive point the product of the three preceding powers
+divides every integral velocity transverse to its ray. -/
+theorem primitive_transverse_quantization {A B C:ℤ} {i j r:ℕ} (ap:0<A) (bp:0<B) (cp:0<C)
+    (ab:IsCoprime A B) (ac:IsCoprime A C) (bc:IsCoprime B C)
+    (eq:A^(i+1)+B^(j+1)=C^(r+1)) {u v w:ℤ} :
+    let a:ℤ:=(i+1)*A^i
+    let b:ℤ:=(j+1)*B^j
+    let c:ℤ:=(r+1)*C^r
+    a*u+b*v=c*w →
+    A^i*B^j*C^r∣a*B^(j+1)*u-b*A^(i+1)*v := by
+  intro a b c tang
+  let F:=A^i*B^j*C^r
+  let g:=content a b c
+  let h:=content ((i+1)*(j+1)*C) ((i+1)*(r+1)*B) ((j+1)*(r+1)*A)
+  let m:=a*B^(j+1)*u-b*A^(i+1)*v
+  have div : F*h ∣ g*m := (power_layer_transverse_velocities ap bp cp eq m).1 ⟨u,v,w,tang,rfl⟩
+  obtain ⟨da,db,dc⟩:=content_dvd a b c
+  have ij := common_gradient_dvd_product (ab.pow_left (m:=i) |>.pow_right (n:=j)) da db
+  have ir := common_gradient_dvd_product (ac.pow_left (m:=i) |>.pow_right (n:=r)) da dc
+  have jr := common_gradient_dvd_product (bc.pow_left (m:=j) |>.pow_right (n:=r)) db dc
+  obtain ⟨s,t,l,e⟩ := bezout ((i+1)*(j+1)*C) ((i+1)*(r+1)*B) ((j+1)*(r+1)*A)
+  have gh : g∣h := by
+    change h=_ at e
+    rw [e]
+    exact dvd_add (dvd_add (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left ij _) _)
+      (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left ir _) _))
+      (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left jr _) _)
+  obtain ⟨k,hk⟩:=gh
+  obtain ⟨n,hn⟩:=div
+  have gn : g≠0 := by
+    intro zz
+    change g∣a at da
+    simp [zz] at da
+    have aa : 0<a := by dsimp [a]; positivity
+    omega
+  refine ⟨k*n,mul_left_cancel₀ gn ?_⟩
+  change g*m=g*(F*(k*n))
+  rw [hn,hk]; ring
+
+end BealLayers.Tangent
+
 namespace BealLayers.PolynomialMotion
 open Polynomial UniqueFactorizationMonoid
 
@@ -267,3 +317,84 @@ theorem scale_degree_growth {U V W D A B C : K[X]} {i j r:ℕ}
   nlinarith only [h,hU,hV,hW,hE]
 
 end BealLayers.PolynomialMotion
+
+namespace BealLayers.PadicMotion
+open Polynomial
+
+variable {p:ℕ} [Fact p.Prime]
+
+/-- The Hensel neighborhood on one marked power layer, including points
+where the residue characteristic divides the exponent. -/
+theorem lift_power_layer (a t:ℤ_[p]) (r:ℕ)
+    (close : ‖a^r-t‖ < ‖(r:ℤ_[p])*a^(r-1)‖^2) :
+    ∃! x:ℤ_[p], x^r=t ∧ ‖x-a‖ < ‖(r:ℤ_[p])*a^(r-1)‖ := by
+  let F : (ℤ_[p])[X] := X^r-C t
+  have ev (x:ℤ_[p]) : F.aeval x=x^r-t := by simp [F]
+  have der (x:ℤ_[p]) : F.derivative.aeval x=(r:ℤ_[p])*x^(r-1) := by
+    simp [F,Polynomial.derivative_X_pow]
+  obtain ⟨x,h,dist,_,unique⟩ := hensels_lemma (F:=F) (a:=a) (by rwa [ev,der])
+  refine ⟨x,⟨sub_eq_zero.mp ((ev x).symm.trans h),by rwa [der] at dist⟩,?_⟩
+  rintro y ⟨e,d⟩
+  exact unique y (by rw [ev,e,sub_self]) (by rwa [der])
+
+/-- At finitely many primes at once, one unbounded family of *integer* input
+pairs has genuine p-adic output roots, even at primes dividing the exponent. -/
+theorem local_output_at_marked_prime {A i j r:ℕ} (ip:0 < i) (rp:0 < r)
+    (mult:p*r^2∣A) :
+    ∃! z:ℤ_[p], z^r=(A:ℤ_[p])^i+(((A+1)^r:ℕ):ℤ_[p])^j ∧
+      ‖z-((A+1:ℕ):ℤ_[p])^j‖ < ‖(r:ℤ_[p])‖ := by
+  have pA : p∣A := (dvd_mul_right ..).trans mult
+  have pnext : ¬p∣A+1 := by
+    intro d
+    exact (Fact.out (p:=p.Prime)).not_dvd_one ((Nat.dvd_add_iff_right pA).mpr d)
+  have next : ‖((A+1:ℕ):ℤ_[p])‖=1 := PadicInt.norm_natCast_eq_one_iff.mpr
+    ((Fact.out (p:=p.Prime)).coprime_iff_not_dvd.mpr pnext)
+  have rn : 0<‖(r:ℤ_[p])‖^2 := pow_pos (norm_pos_iff.mpr (by exact_mod_cast rp.ne')) _
+  obtain ⟨k,hk⟩:=mult
+  have bound : ‖(A:ℤ_[p])‖ < ‖(r:ℤ_[p])‖^2 := calc
+    _ = ‖(p:ℤ_[p])‖*‖(r:ℤ_[p])‖^2*‖(k:ℤ_[p])‖ := by rw [hk]; push_cast; simp [norm_mul]
+    _ ≤ ‖(p:ℤ_[p])‖*‖(r:ℤ_[p])‖^2*1 := by gcongr; apply PadicInt.norm_le_one
+    _ < _ := by
+      rw [mul_one]
+      exact mul_lt_of_lt_one_left rn (PadicInt.norm_natCast_lt_one_iff.mpr dvd_rfl)
+  have powbd : ‖(A:ℤ_[p])^i‖ < ‖(r:ℤ_[p])‖^2 := by
+    rw [norm_pow]
+    exact (pow_le_of_le_one (norm_nonneg _) (PadicInt.norm_le_one _) ip.ne').trans_lt bound
+  let v:=((A+1:ℕ):ℤ_[p])^j
+  let T:=(A:ℤ_[p])^i+(((A+1)^r:ℕ):ℤ_[p])^j
+  have der : ‖(r:ℤ_[p])*v^(r-1)‖=‖(r:ℤ_[p])‖ := by simp only [v,norm_mul,norm_pow,next,one_pow,mul_one]
+  have close : ‖v^r-T‖ < ‖(r:ℤ_[p])*v^(r-1)‖^2 := by
+    rw [der]
+    have eq : v^r-T= -(A:ℤ_[p])^i := by dsimp [v,T]; push_cast; rw [←pow_mul,←pow_mul,mul_comm j r]; ring
+    rwa [eq,norm_neg]
+  simpa only [der,v,T] using lift_power_layer v T r close
+
+theorem finite_prime_sets_admit_layers (S:Finset ℕ) (i j r N:ℕ)
+    (ip:0 < i) (jp:0 < j) (rp:0 < r) (primes:∀p∈S,p.Prime) :
+    ∃ A B:ℕ, N<A ∧ N<B ∧ A.Coprime B ∧ ∀p∈S, ∀ _hp:Fact p.Prime,
+      ∃ C:ℤ_[p], C≠0 ∧ C≠1 ∧ (A:ℤ_[p])^i+(B:ℤ_[p])^j=C^r := by
+  let A:=(∏p∈S,p)*r^2*(N+2)
+  let B:=(A+1)^r
+  have pp:0<∏p∈S,p := Finset.prod_pos fun q h => (primes q h).pos
+  have rr:0<r^2 := pow_pos rp _
+  have na:N<A := by
+    have b:=Nat.mul_le_mul_right (N+2) (show 1≤(∏p∈S,p)*r^2 from Nat.mul_pos pp rr)
+    dsimp [A]; omega
+  have ab:A<B := by dsimp [B]; exact (Nat.lt_succ_self A).trans_le (Nat.le_self_pow rp.ne' _)
+  refine ⟨A,B,na,na.trans ab,(Nat.coprime_self_add_right.mpr (by simp)).pow_right r,?_⟩
+  intro q h fact
+  letI:Fact q.Prime:=fact
+  have dv:q*r^2∣A := (mul_dvd_mul (Finset.dvd_prod_of_mem (fun n:ℕ => n) h) (dvd_refl (r^2))).trans (dvd_mul_right ..)
+  obtain ⟨z,⟨e,_⟩,_⟩ := local_output_at_marked_prime (p:=q) (j:=j) ip rp dv
+  change z^r=(A:ℤ_[q])^i+(B:ℤ_[q])^j at e
+  have a1 : 1≤A^i := pow_pos (by omega : 0<A) _
+  have b1 : 1≤B^j := pow_pos (by omega : 0<B) _
+  refine ⟨z,?_,?_,e.symm⟩
+  · intro h; rw [h,zero_pow rp.ne'] at e
+    have : (0:ℕ)=A^i+B^j := by exact_mod_cast e
+    omega
+  · intro h; rw [h,one_pow] at e
+    have : (1:ℕ)=A^i+B^j := by exact_mod_cast e
+    omega
+
+end BealLayers.PadicMotion

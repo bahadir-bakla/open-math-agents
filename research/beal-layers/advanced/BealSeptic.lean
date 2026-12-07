@@ -1,5 +1,132 @@
 import Mathlib
 
+namespace BealLayers.FourthPowerParameters
+
+variable {n : ℕ}
+
+private theorem split_three {P Q R c : ℕ} (pq : P.Coprime Q) (pr : P.Coprime R)
+    (qr : Q.Coprime R) (eq : P*Q*R=c^n) :
+    ∃ u v w : ℕ, P=u^n ∧ Q=v^n ∧ R=w^n := by
+  have take {a b : ℕ} (co : a.Coprime b) (e : a*b=c^n) :
+      ∃ z : ℕ, a=z^n := exists_eq_pow_of_mul_eq_pow (Nat.isUnit_iff.mpr co.gcd_eq_one) e
+  obtain ⟨u,hu⟩ := take (pq.mul_right pr) (by simpa [mul_assoc] using eq)
+  obtain ⟨v,hv⟩ := take (pq.symm.mul_right qr) (by simpa only [←mul_assoc,mul_comm Q P] using eq)
+  obtain ⟨w,hw⟩ := take (pr.mul_left qr).symm ((mul_comm ..).trans eq)
+  exact ⟨u,v,w,hu,hv,hw⟩
+
+private theorem cop_square_sum {a b R n : ℕ} (co : a.Coprime b) (eq : a^2+b^2=n*R) :
+    a.Coprime R := by
+  by_contra hc
+  obtain ⟨p,pp,pa,pr⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
+  have pb : p∣b^2 := (Nat.dvd_add_iff_right (dvd_pow pa (by decide : (2:ℕ)≠0))).mpr
+    (eq ▸ dvd_mul_of_dvd_right pr n)
+  exact (Nat.not_coprime_of_dvd_of_dvd pp.one_lt pa (pp.dvd_of_dvd_pow pb)) co
+
+private theorem roots_coprime (np:0 < n) {a b : ℕ} (h : (a^n).Coprime (b^n)) : a.Coprime b := by
+  rwa [Nat.coprime_pow_left_iff np,Nat.coprime_pow_right_iff np] at h
+
+private theorem odd_factor_of_odd {a b : ℕ} (h : a∣b) (hb : Odd b) : Odd a :=
+  Nat.not_even_iff_odd.mp (fun bad => hb.not_two_dvd_nat ((even_iff_two_dvd.mp bad).trans h))
+
+theorem odd_difference_parameters (hn:3≤n) {a b c : ℕ} (bp : 0<b) (lt : b<a) (co : a.Coprime b)
+    (odd : Odd c) (eq : b^4+c^n=a^4) :
+    ∃ P Q R : ℕ, 0<P ∧ 0<Q ∧ 0<R ∧ P.Coprime Q ∧ P≠Q ∧ P^(n*2)+Q^(n*2)=2*R^n := by
+  let h := a-b
+  let k := a+b
+  let F := a^2+b^2
+  have bh : a=b+h := by dsimp [h]; omega
+  have hp : 0<h := Nat.sub_pos_of_lt lt
+  have kp : 0<k := by dsimp [k]; omega
+  have fp : 0<F := by dsimp [F]; positivity
+  have prod : h*k*F=c^n := by dsimp [k,F]; rw [bh] at eq ⊢; nlinarith only [eq]
+  have oh := odd_factor_of_odd (prod ▸ ((dvd_mul_right h k).trans (dvd_mul_right _ F))) (odd.pow (n:=n))
+  have hk : h.Coprime k := by
+    by_contra H
+    obtain ⟨p,pp,ph,pk⟩ := Nat.Prime.not_coprime_iff_dvd.mp H
+    have p2 : ¬p∣2 := by
+      intro v
+      have pe := (Nat.prime_dvd_prime_iff_eq pp Nat.prime_two).mp v
+      exact oh.not_two_dvd_nat (pe ▸ ph)
+    have rel : h+2*b=k := by dsimp [k]; omega
+    have pb := (pp.dvd_mul.mp ((Nat.dvd_add_iff_right ph).mpr (rel ▸ pk))).resolve_left p2
+    exact (Nat.not_coprime_of_dvd_of_dvd pp.one_lt (bh ▸ dvd_add pb ph) pb) co
+  have sq : h^2+k^2=2*F := by dsimp [k,F]; rw [bh]; ring
+  obtain ⟨P,Q,R,eP,eQ,eR⟩ := split_three hk (cop_square_sum hk sq)
+    (cop_square_sum hk.symm ((add_comm ..).trans sq)) prod
+  have pos {z w : ℕ} (hw : 0<w) (e : w=z^n) : 0<z := by
+    by_contra! nz; simp [Nat.eq_zero_of_le_zero nz,show n≠0 by omega] at e; omega
+  exact ⟨P,Q,R,pos hp eP,pos kp eQ,pos fp eR,
+    roots_coprime (n:=n) (by omega) (by rwa [←eP,←eQ]),fun hq => by rw [hq,←eQ] at eP; dsimp [k] at eP; omega,
+    by rw [eP,eQ,eR] at sq; simpa [←pow_mul] using sq⟩
+
+private theorem orient_even (hn:3≤n) {h k c : ℕ} (hp : 0<h) (kp : 0<k) (co : h.Coprime k)
+    (ho : Odd h) (ke : Even k) (eq : 8*(h*k*(h^2+k^2))=c^n) :
+    ∃ U V W : ℕ, 0<U ∧ 0<V ∧ 0<W ∧ U.Coprime V ∧ W.Coprime U ∧ W^n=U^(n*2)+(2^(n-3))^2*V^(n*2) := by
+  let f := h^2+k^2
+  have fo : Odd f := (ho.pow (n:=2)).add_even (ke.pow_of_ne_zero (by decide : (2:ℕ)≠0))
+  have cf := cop_square_sum co (R:=f) (n:=1) (by simp [f])
+  have kf := cop_square_sum co.symm (R:=f) (n:=1) (by simp [f,add_comm])
+  have eight {x : ℕ} (odd : Odd x) : (8:ℕ).Coprime x :=
+    (Nat.prime_two.coprime_iff_not_dvd.mpr odd.not_two_dvd_nat).pow_left 3
+  obtain ⟨U,T,W,eU,eT,eW⟩ := split_three (co.mul_right (eight ho).symm) cf (kf.mul_left (eight fo))
+    (show h*(k*8)*f=c^n by dsimp [f]; convert eq using 1; ring)
+  have te := Nat.prime_two.dvd_of_dvd_pow (show 2∣T^n by rw [←eT]; exact dvd_mul_of_dvd_right (by decide : 2∣8) _)
+  obtain ⟨V,hV⟩ := te
+  have e8 : (2:ℕ)^n=8*2^(n-3) := by
+    conv_lhs => rw [show n=3+(n-3) by omega,pow_add]
+    norm_num
+  have ek : k=2^(n-3)*V^n := by
+    rw [hV,mul_pow,e8] at eT
+    nlinarith only [eT]
+  have uv : U.Coprime V := by
+    have cv := (co.coprime_dvd_right (show V^n∣k from ek ▸ dvd_mul_left _ _))
+    exact roots_coprime (n:=n) (by omega) (eU ▸ cv)
+  have wu : W.Coprime U := roots_coprime (n:=n) (by omega) (by rw [←eW,←eU]; exact cf.symm)
+  have wf : W^n=U^(n*2)+(2^(n-3))^2*V^(n*2) := by rw [←eW]; dsimp [f]; rw [eU,ek]; simp only [pow_mul,mul_pow]
+  refine ⟨U,V,W,?_,?_,?_,uv,wu,wf⟩
+  · by_contra! z; simp [Nat.eq_zero_of_le_zero z,show n≠0 by omega] at eU; omega
+  · by_contra! z; simp [Nat.eq_zero_of_le_zero z,show n≠0 by omega] at ek; omega
+  · have positive : 0<f := by dsimp [f]; positivity
+    by_contra! z; simp [Nat.eq_zero_of_le_zero z,show n≠0 by omega] at eW; omega
+
+theorem even_difference_parameters (hn:3≤n) {a b c : ℕ} (bp : 0<b) (lt : b<a) (co : a.Coprime b)
+    (even : Even c) (eq : b^4+c^n=a^4) :
+    ∃ U V W : ℕ, 0<U ∧ 0<V ∧ 0<W ∧ U.Coprime V ∧ W.Coprime U ∧ W^n=U^(n*2)+(2^(n-3))^2*V^(n*2) := by
+  have pair : Odd a ∧ Odd b := by
+    have e := congrArg (fun z:ℕ => (z:ZMod 2)) eq
+    push_cast at e
+    have c0 := (ZMod.natCast_eq_zero_iff c 2).mpr (even_iff_two_dvd.mp even)
+    have same : (a:ZMod 2)=(b:ZMod 2) := (by decide : ∀ a b c:ZMod 2, c=0 → b^4+c^3=a^4 → a=b) _ _ _ c0 (by simpa [c0,show n≠0 by omega] using e)
+    have n2 : ¬2∣a := by
+      intro h
+      exact (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<2) h ((ZMod.natCast_eq_zero_iff b 2).mp
+        (same.symm.trans ((ZMod.natCast_eq_zero_iff a 2).mpr h)))) co
+    refine ⟨Nat.not_even_iff_odd.mp (fun e => n2 (even_iff_two_dvd.mp e)),Nat.not_even_iff_odd.mp ?_⟩
+    intro eb
+    exact n2 ((ZMod.natCast_eq_zero_iff a 2).mp
+      (same.trans ((ZMod.natCast_eq_zero_iff b 2).mpr (even_iff_two_dvd.mp eb))))
+  obtain ⟨⟨A,hA⟩,⟨B,hB⟩⟩ := pair
+  let h := (a-b)/2
+  let k := (a+b)/2
+  have bh : b+h=k := by dsimp [h,k]; omega
+  have ak : a=h+k := by dsimp [h,k]; omega
+  have hp : 0<h := by dsimp [h]; omega
+  have kp : 0<k := by omega
+  have cp : h.Coprime k := by
+    by_contra H
+    obtain ⟨p,pp,p1,p2⟩ := Nat.Prime.not_coprime_iff_dvd.mp H
+    have pb := (Nat.dvd_add_left p1).mp (bh ▸ p2)
+    exact (Nat.not_coprime_of_dvd_of_dvd pp.one_lt (ak ▸ dvd_add p1 p2) pb) co
+  have prod : 8*(h*k*(h^2+k^2))=c^n := by
+    rw [ak,←bh] at eq
+    rw [←bh]; nlinarith only [eq]
+  rcases Nat.even_or_odd h with he|ho
+  · apply orient_even hn kp hp cp.symm (Nat.not_even_iff_odd.mp (by rintro ⟨u,hu⟩; obtain ⟨v,hv⟩ := he; omega)) he
+    convert prod using 1; ring
+  · exact orient_even hn hp kp cp ho (Nat.not_odd_iff_even.mp (by rintro ⟨u,hu⟩; obtain ⟨v,hv⟩ := ho; omega)) prod
+
+end BealLayers.FourthPowerParameters
+
 namespace BealLayers.SepticDescent
 
 /-- Integral normal basis formed by the three conjugates of ζ₇+ζ₇⁻¹. -/
@@ -779,128 +906,6 @@ theorem septic_real_square_class {A D : ℤ} (dn : D≠0) (w : O) :
 
 end BealLayers.SepticDescent
 
-namespace BealLayers.SepticDescent
-
-open UnitReduction
-
-def modFourRep (z : O) : ZMod 4 × ZMod 4 × ZMod 4 := (z.a,z.b,z.c)
-
-private def localSquare (s : Bool) (x y z : ZMod 4) : ZMod 4 × ZMod 4 × ZMod 4 :=
-  let a := mulCoord x y z x y z
-  let b := mulCoord y z x y z x
-  let c := mulCoord z x y z x y
-  if s then (mulCoord 0 0 1 a b c,mulCoord 0 1 0 b c a,mulCoord 1 0 0 c a b)
-  else (mulCoord 1 0 0 a b c,mulCoord 0 0 1 b c a,mulCoord 0 1 0 c a b)
-
-private theorem unitSquareReduction (w : O) :
-    modFourRep ((u0*u2)*w^2)=localSquare true w.a w.b w.c ∧
-    modFourRep ((u0*u1)*w^2)=localSquare false w.a w.b w.c := by
-  have p1 : u0*u2=(⟨0,0,1⟩:O) := by decide
-  have p2 : u0*u1=(⟨1,0,0⟩:O) := by decide
-  rw [p1,p2]
-  constructor <;> ext <;> simp [localSquare,modFourRep,sq,mulCoord]
-
-private theorem primitiveSepticShapes {A D B : ℤ} (cop : IsCoprime A D)
-    (point : B^2=A^3-7*A*D^4-7*D^6) :
-    modFourRep ((A:O)-(D:O)^2*theta)=(1,3,0) ∨
-      modFourRep ((A:O)-(D:O)^2*theta)=(3,3,3) := by
-  have red : modFourRep ((A:O)-(D:O)^2*theta)=
-      (-(A:ZMod 4)+(D:ZMod 4)^2,-(A:ZMod 4)-(D:ZMod 4)^2,-(A:ZMod 4)) := by
-    ext <;> simp [modFourRep,sq,theta,mulCoord] <;> ring
-  rw [red]
-  have mod := congrArg (fun t:ℤ => (t:ZMod 4)) point
-  push_cast at mod
-  have prim : 2*(A:ZMod 4)≠0 ∨ 2*(D:ZMod 4)≠0 := by
-    by_contra! hh
-    obtain ⟨s,t,h⟩ := cop
-    have eq := congrArg (fun n:ℤ => (n:ZMod 4)) h
-    push_cast at eq
-    exact (by decide : (2:ZMod 4)≠0) (by linear_combination -2*eq+(s:ZMod 4)*hh.1+(t:ZMod 4)*hh.2)
-  exact (by decide : ∀ a d b : ZMod 4, (2*a≠0 ∨ 2*d≠0) →
-    b^2=a^3-7*a*d^4-7*d^6 → (-a+d^2,-a-d^2,-a)=(1,3,0) ∨
-       (-a+d^2,-a-d^2,-a)=(3,3,3)) _ _ _ prim mod
-
-theorem septic_shape_excludes_two {alpha : O} (geom : modFourRep alpha=(1,3,0) ∨ modFourRep alpha=(3,3,3)) (w : O) :
-    alpha≠(u0*u2)*w^2 ∧ alpha≠(u0*u1)*w^2 := by
-  have certificate : ∀ (s : Bool) (x y z : ZMod 4), localSquare s x y z≠(1,3,0) ∧
-    localSquare s x y z≠(3,3,3) := by decide
-  constructor
-  · intro h
-    rw [h,(unitSquareReduction w).1] at geom
-    exact geom.elim (certificate true _ _ _).1 (certificate true _ _ _).2
-  · intro h
-    rw [h,(unitSquareReduction w).2] at geom
-    exact geom.elim (certificate false _ _ _).1 (certificate false _ _ _).2
-
-/-- Two nontrivial unit square classes are incompatible with primitive
-rational coordinates already at the prime two. -/
-theorem septic_exclude_two_unit_classes {A D B : ℤ} (cop : IsCoprime A D)
-    (point : B^2=A^3-7*A*D^4-7*D^6) (w : O) :
-    ((A:O)-(D:O)^2*theta≠(u0*u2)*w^2) ∧ ((A:O)-(D:O)^2*theta≠(u0*u1)*w^2) := by
-  exact septic_shape_excludes_two (primitiveSepticShapes cop point) w
-
-end BealLayers.SepticDescent
-
-namespace BealLayers.SepticDescent
-
-private def traceU (u : O) : ℤ := -(u.a+u.b+u.c)
-
-private def secondU (u : O) : ℤ := traceU (u*O.sigma u)
-
-private theorem septic_symmetric_sums (u : O) (A D : ℤ)
-    (hs : u^2=(A:O)-(D:O)^2*(⟨-1,1,0⟩:O)) :
-    (traceU u)^2-2*secondU u=3*A ∧
-      (secondU u)^2-2*traceU u*O.N u=3*A^2-7*D^4 ∧
-      (O.N u)^2=A^3-7*A*D^4-7*D^6 := by
-  let V := (A:O)-(D:O)^2*(⟨-1,1,0⟩:O)
-  have h1 : (traceU u)^2-2*secondU u=traceU (u^2) := by
-    simp [traceU,secondU,O.sigma,sq,mulCoord]; ring
-  have h2 : (secondU u)^2-2*traceU u*O.N u=secondU (u^2) := by
-    simp [traceU,secondU,O.sigma,O.N,normForm,sq,mulCoord]; ring
-  have h3 : (O.N u)^2=O.N (u^2) := by rw [sq,sq,O.norm_multiply]
-  rw [hs] at h1 h2 h3
-  refine ⟨h1.trans ?_,h2.trans ?_,h3.trans ?_⟩
-  · simp [traceU,sq,mulCoord]; ring
-  · simp [secondU,traceU,O.sigma,sq,mulCoord]; ring
-  · simp [O.N,normForm,sq,mulCoord]; ring
-
-private theorem halving_from_symmetric_sums {a q r s : ℚ}
-    (e1 : q^2-2*r=3*a) (e2 : r^2-2*q*s=3*a^2-7) (e3 : s^2=a^3-7*a-7) :
-    ∃ u v : ℚ, v^2=u^3-7*u-7 ∧
-      a*(4*(u^3-7*u-7))=u^4+14*u^2+56*u+49 := by
-  let u := a+r
-  let v := s-q*r
-  have curve : v^2=u^3-7*u-7 := by
-    dsimp [u,v]; linear_combination e3+r*e2+r^2*e1
-  have tangent : 3*u^2-7= -2*q*v := by dsimp [u,v]; linear_combination -e2-2*r*e1
-  have sum : q^2=a+2*u := by dsimp [u]; linear_combination e1
-  have dup : (3*u^2-7)^2=4*(a+2*u)*(u^3-7*u-7) := by
-    calc _ = 4*q^2*v^2 := by rw [tangent]; ring
-         _ = _ := by rw [curve,sum]
-  exact ⟨u,v,curve,by linear_combination -dup⟩
-
-/-- A square root in the real cubic field gives a rational half point on
-the septic descent elliptic curve, with the duplication identity written
-homogeneously so that it also applies at zeros of its denominator. -/
-theorem septic_rational_halving {A D : ℤ} {U : O} (D0 : D≠0)
-    (hs : U^2=(A:O)-(D:O)^2*(⟨-1,1,0⟩:O)) :
-    ∃ u v : ℚ, v^2=u^3-7*u-7 ∧
-      ((A:ℚ)/(D:ℚ)^2)*(4*(u^3-7*u-7))=u^4+14*u^2+56*u+49 := by
-  obtain ⟨s1,s2,s3⟩ := septic_symmetric_sums U A D hs
-  let q : ℚ := traceU U
-  let r : ℚ := secondU U
-  let s : ℚ := O.N U
-  have e1 : q^2-2*r=3*(A:ℚ) := by dsimp only [q,r]; exact_mod_cast s1
-  have e2 : r^2-2*q*s=3*(A:ℚ)^2-7*(D:ℚ)^4 := by dsimp only [q,r,s]; exact_mod_cast s2
-  have e3 : s^2=(A:ℚ)^3-7*A*(D:ℚ)^4-7*(D:ℚ)^6 := by dsimp only [s]; exact_mod_cast s3
-  have dn : (D:ℚ)≠0 := by exact_mod_cast D0
-  apply halving_from_symmetric_sums (q:=q/D) (r:=r/(D:ℚ)^2) (s:=s/(D:ℚ)^3)
-  · field_simp; linear_combination e1
-  · field_simp; linear_combination e2
-  · field_simp; linear_combination e3
-
-end BealLayers.SepticDescent
-
 /-! Integral formulae for rational two-isogeny descent. -/
 
 namespace BealLayers.RationalTwoDescent
@@ -974,512 +979,6 @@ end BealLayers.RationalTwoDescent
 
 namespace BealLayers.SepticDescent
 
-/-- A rational point on a short integral Weierstrass equation has primitive
-integral numerator, square denominator and the corresponding integral ordinate. -/
-theorem primitive_short_weierstrass_coordinates {s t:ℤ} {x y:ℚ}
-    (h:y^2=x^3+(s:ℚ)*x+t) : ∃ A D B:ℤ, D≠0 ∧ IsCoprime A D ∧
-      B^2=A^3+s*A*D^4+t*D^6 ∧ x=(A:ℚ)/(D:ℚ)^2 ∧ y=(B:ℚ)/(D:ℚ)^3 := by
-  let a:=x.num
-  let q:ℤ:=x.den
-  let F:=a^3+s*a*q^2+t*q^3
-  have qp : 0<q := by dsimp [q]; exact_mod_cast x.den_pos
-  have q0 : (q:ℚ)≠0 := by exact_mod_cast qp.ne'
-  have rep : x=(a:ℚ)/q := x.num_div_den.symm
-  have aq : IsCoprime a q := Int.isCoprime_iff_nat_coprime.mpr (by simpa [a,q] using x.reduced)
-  have qf : IsCoprime q F := by
-    obtain ⟨u,v,uv⟩ := aq.symm.pow_right (n:=3)
-    exact ⟨u-v*(s*a*q+t*q^2),v,by dsimp [F]; linear_combination uv⟩
-  have fvalue : y^2*(q:ℚ)^3=(F:ℚ) := by
-    rw [rep] at h
-    dsimp [F]; push_cast
-    field_simp [q0] at h
-    linear_combination h
-  obtain ⟨k,hk⟩ := RationalTwoDescent.integer_square (z:=y*q^2) (n:=q*F)
-    (by push_cast; linear_combination (q:ℚ)*fvalue)
-  obtain ⟨d,ed⟩ := Int.sq_of_isCoprime qf hk.symm
-  have dq : q=d^2 := by rcases ed with h|h <;> nlinarith only [qp,h,sq_nonneg d]
-  have dn : d≠0 := by intro z; simp [dq,z] at qp
-  have dq0 : (d:ℚ)≠0 := by exact_mod_cast dn
-  have xd : x=(a:ℚ)/(d:ℚ)^2 := by simpa [dq] using rep
-  have fy : (y*(d:ℚ)^3)^2=(F:ℚ) := by rw [dq] at fvalue; push_cast at fvalue; linear_combination fvalue
-  obtain ⟨b,hb⟩ := RationalTwoDescent.integer_square fy
-  have signed : ∃ B:ℤ, B^2=F ∧ (B:ℚ)=y*(d:ℚ)^3 := by
-    have sqr : (b:ℚ)^2=(y*(d:ℚ)^3)^2 := fy ▸ (by exact_mod_cast hb)
-    rcases sq_eq_sq_iff_eq_or_eq_neg.mp sqr with pos|neg
-    · exact ⟨b,hb,pos⟩
-    · exact ⟨-b,by simpa using hb,by push_cast; linear_combination -neg⟩
-  obtain ⟨B,BF,By⟩ := signed
-  exact ⟨a,d,B,dn,aq.of_isCoprime_of_dvd_right (dq ▸ dvd_pow_self _ (by decide)),
-    by dsimp [F] at BF; rw [dq] at BF; linear_combination BF,xd,
-    (eq_div_iff (pow_ne_zero _ dq0)).mpr By.symm⟩
-
-theorem septic_integral_coordinates {x y:ℚ} (h:y^2=x^3-7*x-7) :
-    ∃ A D B:ℤ, D≠0 ∧ IsCoprime A D ∧ B^2=A^3-7*A*D^4-7*D^6 ∧ x=(A:ℚ)/(D:ℚ)^2 := by
-  obtain ⟨A,D,B,dn,co,BF,X,_⟩ := primitive_short_weierstrass_coordinates (s:=-7) (t:=-7) (x:=x) (y:=y)
-    (by norm_num; linear_combination h)
-  exact ⟨A,D,B,dn,co,by linear_combination BF,X⟩
-
-end BealLayers.SepticDescent
-
-namespace BealLayers.SepticHeight
-
-private def N (a b:ℤ) := a^4+14*a^2*b^2+56*a*b^3+49*b^4
-private def D (a b:ℤ) := 4*b*(a^3-7*a*b^2-7*b^3)
-private def A (a b:ℤ) := 4*a^3-28*a^2*b+28*a*b^2+84*b^3
-private def B (a b:ℤ) := 7*a^3-21*a^2*b+70*a*b^2+147*b^3
-private def C (a b:ℤ) := -12*a^2*b+112*b^3
-private def E (a b:ℤ) := 3*a^3+35*a*b^2+189*b^3
-
-private theorem identities (a b:ℤ) :
-    4*a^7=A a b*N a b+B a b*D a b ∧ 196*b^7=C a b*N a b+E a b*D a b := by
-  constructor <;> dsimp [A,B,C,E,N,D] <;> ring
-
-private theorem finite_common {a b g:ℤ} (c:IsCoprime a b) (n:g∣N a b) (d:g∣D a b) : g∣196 := by
-  have pair := identities a b
-  have aa : g∣4*a^7 := pair.1 ▸ dvd_add (dvd_mul_of_dvd_right n _) (dvd_mul_of_dvd_right d _)
-  have bb : g∣196*b^7 := pair.2 ▸ dvd_add (dvd_mul_of_dvd_right n _) (dvd_mul_of_dvd_right d _)
-  have aaa : g∣196*a^7 := (show (4:ℤ)*a^7 ∣ 196*a^7 by use 49; ring) |> aa.trans
-  obtain ⟨s,t,st⟩ := (c.pow_left (m:=7)).pow_right (n:=7)
-  have comb := dvd_add (dvd_mul_of_dvd_right aaa s) (dvd_mul_of_dvd_right bb t)
-  have e : s*(196*a^7)+t*(196*b^7)=196 := by linear_combination 196*st
-  rwa [e] at comb
-
-theorem cubic_bound (a b H u v w t:ℤ) (ha:|a|≤H) (hb:|b|≤H) :
-    |u*a^3+v*a^2*b+w*a*b^2+t*b^3|≤(|u|+|v|+|w|+|t|)*H^3 := by
-  have bound : 0≤H := (abs_nonneg a).trans ha
-  calc
-    _ ≤ |u*a^3|+|v*a^2*b|+|w*a*b^2|+|t*b^3| := by
-      apply (abs_add_le ..).trans
-      gcongr
-      apply (abs_add_le ..).trans
-      gcongr
-      exact abs_add_le ..
-    _ ≤ |u| * H^3+|v| * H^2*H+|w| * H*H^2+|t| * H^3 := by
-      simp only [abs_mul,abs_pow]
-      gcongr
-    _ = _ := by ring
-
-private theorem arch_bound (a b:ℤ) (bp:0<b) :
-    (max a.natAbs b.natAbs)^4≤98*max (N a b).natAbs (D a b).natAbs := by
-  let H := max |a| |b|
-  let M := max |N a b| |D a b|
-  have ha : |a|≤H := le_max_left ..
-  have hb : |b|≤H := le_max_right ..
-  have hp : 0<H := (abs_pos.mpr bp.ne').trans_le hb
-  have Nl : |N a b|≤M := le_max_left ..
-  have Dl : |D a b|≤M := le_max_right ..
-  have Mp : 0≤M := (abs_nonneg _).trans Nl
-  have cA : |A a b|≤144*H^3 := by
-    simpa [A,sub_eq_add_neg] using cubic_bound a b H 4 (-28) 28 84 ha hb
-  have cB : |B a b|≤245*H^3 := by
-    simpa [B,sub_eq_add_neg] using cubic_bound a b H 7 (-21) 70 147 ha hb
-  have cC : |C a b|≤124*H^3 := by
-    simpa [C] using cubic_bound a b H 0 (-12) 0 112 ha hb
-  have cE : |E a b|≤227*H^3 := by
-    simpa [E] using cubic_bound a b H 3 0 35 189 ha hb
-  have collect {s u v w k l:ℤ} (eq:s*w^7=u*N a b+v*D a b) (sp:0 ≤ s)
-      (eu:|u|≤k*H^3) (ev:|v|≤l*H^3) : s*|w|^7≤(k+l)*H^3*M := by
-    calc s*|w|^7 = |s*w^7| := by rw [abs_mul,abs_pow,abs_of_nonneg sp]
-         _ ≤ |u*N a b|+|v*D a b| := eq ▸ abs_add_le ..
-         _ ≤ (k*H^3)*M+(l*H^3)*M := by
-           simp only [abs_mul]
-           exact add_le_add (mul_le_mul eu Nl (abs_nonneg _) ((abs_nonneg _).trans eu))
-             (mul_le_mul ev Dl (abs_nonneg _) ((abs_nonneg _).trans ev))
-         _ = _ := by ring
-  have a7 := collect (identities a b).1 (by decide) cA cB
-  have b7 := collect (identities a b).2 (by decide) cC cE
-  have cap : H^4≤98*M := by
-    apply le_of_mul_le_mul_right (a:=H^3) _ (by positivity)
-    rcases le_total |a| |b| with lo|hi
-    · have h : H=|b| := max_eq_right lo
-      rw [←h] at b7
-      nlinarith only [b7,mul_nonneg (pow_nonneg hp.le 3) Mp]
-    · have h : H=|a| := max_eq_left hi
-      rw [←h] at a7
-      nlinarith only [a7,mul_nonneg (pow_nonneg hp.le 3) Mp]
-  exact_mod_cast (show (max (a.natAbs:ℤ) (b.natAbs:ℤ))^4≤
-    98*max ((N a b).natAbs:ℤ) ((D a b).natAbs:ℤ) by simpa [H,M,Int.natCast_natAbs] using cap)
-
-private def H (x:ℚ) := max x.num.natAbs x.den
-
-theorem reduced_scale {x : ℚ} {p q : ℤ} (q0 : q≠0) (hv : x=(p:ℚ)/q) :
-    ∃ g : ℤ, g≠0 ∧ p=g*x.num ∧ q=g*(x.den:ℤ) := by
-  have dx : (x.den:ℤ)≠0 := by exact_mod_cast x.den_ne_zero
-  have eq : p*(x.den:ℤ)=x.num*q := by
-    exact_mod_cast (div_eq_div_iff (by exact_mod_cast q0) (by exact_mod_cast x.den_ne_zero)).mp
-      (hv.symm.trans x.num_div_den.symm)
-  have cop := (Int.isCoprime_iff_nat_coprime.mpr (by simpa using x.reduced) :
-    IsCoprime x.num (x.den:ℤ)).isRelPrime
-  have bd : (x.den:ℤ)∣q := cop.symm.dvd_of_dvd_mul_left (eq ▸ dvd_mul_left _ _)
-  obtain ⟨g,hg⟩ := bd
-  refine ⟨g,fun z => q0 (by simpa [z] using hg),?_,by simpa [mul_comm] using hg⟩
-  apply mul_right_cancel₀ dx
-  rw [eq,hg]; ring
-
-private theorem no_rational_root (u:ℚ) : u^3-7*u-7≠0 := by
-  intro eq
-  let a := u.num
-  let b : ℤ := u.den
-  have ub : u=(a:ℚ)/b := u.num_div_den.symm
-  have b0 : (b:ℚ)≠0 := by dsimp [b]; exact_mod_cast u.den_ne_zero
-  have eqZ : a^3-7*a*b^2-7*b^3=0 := by
-    rw [ub] at eq
-    field_simp [b0] at eq
-    exact_mod_cast (show (a:ℚ)^3-7*a*(b:ℚ)^2-7*(b:ℚ)^3=0 by linear_combination eq)
-  have em := congrArg (fun v:ℤ => (v:ZMod 2)) eqZ
-  push_cast at em
-  obtain ⟨aa,bb⟩ := (by decide : ∀ a b : ZMod 2, a^3-7*a*b^2-7*b^3=0 → a=0 ∧ b=0) a b em
-  have pa := Int.natAbs_dvd_natAbs.mpr ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp aa)
-  have pb := Int.natAbs_dvd_natAbs.mpr ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp bb)
-  exact (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<2) (by simpa [a] using pa)
-    (by simpa [b] using pb)) u.reduced
-
-private theorem growth {x u:ℚ} (eq:x*(4*(u^3-7*u-7))=u^4+14*u^2+56*u+49) :
-    H u^4≤19208*H x := by
-  let a := u.num
-  let b : ℤ := u.den
-  have bp : 0<b := by dsimp [b]; exact_mod_cast u.den_pos
-  have b0 : (b:ℚ)≠0 := by exact_mod_cast bp.ne'
-  have ub : u=(a:ℚ)/b := u.num_div_den.symm
-  have de : (D a b:ℚ)=4*(u^3-7*u-7)*(b:ℚ)^4 := by
-    dsimp [D]; push_cast; rw [ub]; field_simp <;> ring
-  have dn : D a b≠0 := by
-    have h : (D a b:ℚ)≠0 := de ▸ mul_ne_zero (mul_ne_zero (by decide) (no_rational_root u)) (pow_ne_zero _ b0)
-    exact_mod_cast h
-  have val : x=(N a b:ℚ)/(D a b:ℚ) := by
-    apply (eq_div_iff (by exact_mod_cast dn)).mpr
-    rw [de,←mul_assoc,eq,ub]
-    dsimp [N]; push_cast; field_simp <;> ring
-  obtain ⟨g,_,ng,dg⟩ := reduced_scale dn val
-  have gc := finite_common (Int.isCoprime_iff_nat_coprime.mpr (by simpa [a,b] using u.reduced))
-    (show g∣N a b from ⟨_,ng⟩) (show g∣D a b from ⟨_,dg⟩)
-  have lim : g.natAbs≤196 := Nat.le_of_dvd (by decide) (Int.natAbs_dvd_natAbs.mpr gc)
-  have v := arch_bound a b bp
-  have fact : max (N a b).natAbs (D a b).natAbs=g.natAbs*H x := by
-    rw [ng,dg,Int.natAbs_mul,Int.natAbs_mul,Nat.mul_max_mul_left]; rfl
-  rw [fact] at v
-  exact v.trans (by rw [←mul_assoc]; gcongr; omega)
-
-private def quartic (a b:ℤ) := a^3*b-7*a*b^3-7*b^4
-private theorem terminal : ∀ s:Bool, ∀ a b:Fin 27, 0<b.val →
-    let F := quartic (if s then (a.val:ℤ) else -(a.val:ℤ)) b.val
-    ¬(0≤F ∧ F.toNat.sqrt^2=F.toNat) := by decide +kernel
-
-/-- Everywhere rational halving on y²=x³−7x−7 forces the affine locus to be empty. -/
-theorem no_points_of_halving
-    (half : ∀ x y:ℚ, y^2=x^3-7*x-7 → ∃ u v:ℚ, v^2=u^3-7*u-7 ∧
-      x*(4*(u^3-7*u-7))=u^4+14*u^2+56*u+49) (x y:ℚ) : y^2≠x^3-7*x-7 := by
-  intro eq
-  classical
-  let P := fun n:ℕ => ∃ x y:ℚ, y^2=x^3-7*x-7 ∧ H x=n
-  have existsP : ∃ n, P n := ⟨_,x,y,eq,rfl⟩
-  obtain ⟨s,t,pt,ht⟩ := Nat.find_spec existsP
-  obtain ⟨u,v,pu,du⟩ := half s t pt
-  have small := Nat.find_min' existsP (show P (H u) from ⟨_,_,pu,rfl⟩)
-  rw [←ht] at small
-  have grow := (growth du).trans (Nat.mul_le_mul_left 19208 small)
-  have cap : H u<27 := by
-    by_contra! big
-    have h3 := Nat.pow_le_pow_left big 3
-    nlinarith only [grow,h3,Nat.mul_le_mul_right (H u) h3,big]
-  let a:=u.num
-  let b:=u.den
-  have ca : a.natAbs<27 := (le_max_left ..).trans_lt cap
-  have cb : b<27 := (le_max_right ..).trans_lt cap
-  have base : u=(a:ℚ)/b := u.num_div_den.symm
-  have b0 : (b:ℚ)≠0 := by exact_mod_cast u.den_ne_zero
-  rw [base] at pu
-  field_simp [b0] at pu
-  have square : IsSquare ((quartic a b:ℤ):ℚ) := by
-    refine ⟨v*b^2,?_⟩
-    dsimp [quartic]; push_cast
-    linear_combination -(b:ℚ)*pu
-  obtain ⟨w,hw⟩ := Rat.isSquare_intCast_iff.mp square
-  have sq : 0≤quartic a b ∧ (quartic a b).toNat.sqrt^2=(quartic a b).toNat := by
-    rw [hw]
-    constructor
-    · exact mul_self_nonneg _
-    · have ee : w*w=(w.natAbs*w.natAbs:ℕ) := by push_cast; rw [←sq,←sq,sq_abs]
-      rw [ee,Int.toNat_natCast,Nat.sqrt_eq,pow_two]
-  have sign : ∃ k:Bool, (if k then (a.natAbs:ℤ) else -(a.natAbs:ℤ))=a := by
-    by_cases z : 0≤a
-    · exact ⟨true,by simp [Int.natCast_natAbs,abs_of_nonneg z]⟩
-    · exact ⟨false,by simp [Int.natCast_natAbs,abs_of_neg (lt_of_not_ge z)]⟩
-  obtain ⟨k,hk⟩ := sign
-  have fin := terminal k ⟨_,ca⟩ ⟨_,cb⟩ u.den_pos
-  dsimp only at fin
-  rw [hk] at fin
-  exact fin sq
-
-end BealLayers.SepticHeight
-
-/-! Primitive two-square layers with odd perfect-power norm are
-actual odd powers in the Gaussian integers. -/
-
-namespace BealLayers.GaussianPowers
-
-private def I : GaussianInt := ⟨0,1⟩
-
-private theorem unit_fourth {u : GaussianInt} (hu : IsUnit u) : u^4=1 := by
-  have hn := (Zsqrtd.norm_eq_one_iff' (by decide : (-1:ℤ)≤0) u).mpr hu
-  rcases u with ⟨r,s⟩
-  change r*r-(-1)*s*s=1 at hn
-  have ⟨rl,rh⟩ : -1 ≤ r ∧ r ≤ 1 := by constructor <;> nlinarith [sq_nonneg s]
-  have ⟨sl,sh⟩ : -1 ≤ s ∧ s ≤ 1 := by constructor <;> nlinarith [sq_nonneg r]
-  interval_cases r <;> interval_cases s <;> first | decide | norm_num at hn
-
-/-- For every odd exponent, both coordinates of the marked primitive
-point are the coordinates of one and the same Gaussian power. -/
-theorem extract_odd_power {a b c n : ℕ} (co : a.Coprime b) (oc : Odd c) (on : Odd n)
-    (eqn : a^2+b^2=c^n) : ∃ w : GaussianInt, w^n=(⟨(a:ℤ),(b:ℤ)⟩:GaussianInt) := by
-  let G : GaussianInt := ⟨a,b⟩
-  have su : G+star G=2*(a:GaussianInt) := by ext <;> simp [G] <;> ring
-  have df : (G-star G)*(-I)=2*(b:GaussianInt) := by ext <;> simp [G,I] <;> ring
-  have norm : G*star G=(c:GaussianInt)^n := by
-    rw [← Nat.cast_pow,← eqn]
-    ext <;> simp [G,pow_two] <;> ring
-  have cp : IsRelPrime G (star G) := by
-    intro d d1 d2
-    have da : d∣2*(a:GaussianInt) := su ▸ dvd_add d1 d2
-    have db : d∣2*(b:GaussianInt) := df ▸ dvd_mul_of_dvd_left (dvd_sub d1 d2) _
-    obtain ⟨U,V,bez⟩ : IsCoprime (a:GaussianInt) b := co.cast
-    have dd : d∣2 := by
-      convert dvd_add (dvd_mul_of_dvd_right da U) (dvd_mul_of_dvd_right db V) using 1
-      linear_combination -2*bez
-    have d3 : d∣(c:GaussianInt)^n := norm ▸ dvd_mul_of_dvd_left d1 _
-    have cpo : (2:ℕ).Coprime c := Nat.prime_two.coprime_iff_not_dvd.mpr oc.not_two_dvd_nat
-    exact (show IsCoprime (2:GaussianInt) ((c:GaussianInt)^n) from
-      (show IsCoprime (2:GaussianInt) c from cpo.cast).pow_right).isUnit_of_dvd' dd d3
-  letI := UniqueFactorizationMonoid.toGCDMonoid GaussianInt
-  obtain ⟨r,u,hu⟩ := exists_associated_pow_of_mul_eq_pow (gcd_isUnit_iff_isRelPrime.mpr cp) norm
-  obtain ⟨j,nj⟩ := on
-  have nn : n*n=4*(j^2+j)+1 := by rw [nj]; ring
-  refine ⟨r*(u:GaussianInt)^n,?_⟩
-  rw [mul_pow,←pow_mul,nn,pow_add,pow_mul,unit_fourth u.isUnit,one_pow,pow_one,one_mul,hu]
-
-end BealLayers.GaussianPowers
-
-namespace BealLayers.QuarticQuintic
-
-private def quinticFactor (s t : ℤ) := s^4-10*s^2*t^2+5*t^4
-
-private theorem factor_coprime {s t : ℤ} (co : IsCoprime s t) (s5 : ¬5∣s) : IsCoprime s (quinticFactor s t) := by
-  have c5 : IsCoprime s 5 := Int.isCoprime_iff_nat_coprime.mpr (Nat.Coprime.symm
-    ((by decide : Nat.Prime 5).coprime_iff_not_dvd.mpr (fun h => s5 (Int.natAbs_dvd_natAbs.mp h))))
-  have base : IsCoprime s (5*t^4) := c5.mul_right co.pow_right
-  rw [show quinticFactor s t=5*t^4+s*(s^3-10*s*t^2) by dsimp [quinticFactor]; ring]
-  exact base.add_mul_left_right _
-
-private theorem even_coeff_forces_five {s t y : ℤ} (co : IsCoprime s t) (so : Odd s) (te : Even t)
-    (eqn : y^2=t*quinticFactor t s) : 5∣t := by
-  by_contra no
-  have cop := factor_coprime co.symm no
-  obtain ⟨v,vv⟩ := Int.sq_of_isCoprime cop.symm (by simpa only [mul_comm] using eqn.symm)
-  obtain ⟨r,hr⟩ := so
-  obtain ⟨k,hk⟩ := even_iff_two_dvd.mp te
-  have loc : ∀ r k : ZMod 8, (2*k)^4-10*(2*k)^2*(2*r+1)^2+5*(2*r+1)^4=5 := by decide
-  have ex : ∀ v : ZMod 8, (5:ZMod 8)≠v^2 ∧ (5:ZMod 8)≠ -v^2 := by decide
-  rcases vv with vv|vv <;> dsimp [quinticFactor] at vv <;> rw [hr,hk] at vv <;>
-    have ht := congrArg (fun n : ℤ => (n:ZMod 8)) vv <;> push_cast at ht <;> rw [loc] at ht
-  · exact (ex v).1 ht
-  · exact (ex v).2 ht
-
-private theorem ordered_quintic_cover {x y s t : ℤ} (xn : x≠0) (yn : y≠0) (co : IsCoprime s t)
-    (so : Odd s) (te : Even t) (es : x^2=s*quinticFactor s t) (et : y^2=t*quinticFactor t s) :
-    ∃ m n v : ℤ, m≠0 ∧ n≠0 ∧ IsCoprime m n ∧ Odd m ∧ Even n ∧ 5∣n ∧
-      v^2=m^4-10*m^2*n^2+5*n^4 := by
-  have five := even_coeff_forces_five co so te et
-  have s5 : ¬5∣s := fun h => (by decide : ¬IsUnit (5:ℤ)) (co.isUnit_of_dvd' h five)
-  have cop := factor_coprime co s5
-  obtain ⟨v,vv⟩ := Int.sq_of_isCoprime cop.symm (by simpa only [mul_comm] using es.symm)
-  have s0 : s≠0 := by rintro rfl; simp_all
-  have t0 : t≠0 := by rintro rfl; simp_all
-  refine ⟨s,t,v,s0,t0,co,so,te,five,?_⟩
-  rcases vv with vv|vv
-  · exact vv.symm
-  · obtain ⟨r,hr⟩ := so
-    obtain ⟨k,hk⟩ := even_iff_two_dvd.mp te
-    dsimp [quinticFactor] at vv
-    rw [hr,hk] at vv
-    have ee := congrArg (fun n : ℤ => (n:ZMod 8)) vv
-    push_cast at ee
-    rw [(by decide : ∀ r k : ZMod 8, (2*r+1)^4-10*(2*r+1)^2*(2*k)^2+5*(2*k)^4=1)] at ee
-    exact False.elim ((by decide : ∀ z : ZMod 8, (1:ZMod 8)≠ -z^2) _ ee)
-
-theorem fifth_power_quartic_cover {a b c : ℕ} (ap : 0<a) (bp : 0<b) (co : a.Coprime b)
-    (eqn : a^4+b^4=c^5) : ∃ m n v : ℤ, m≠0 ∧ n≠0 ∧ IsCoprime m n ∧ Odd m ∧ Even n ∧ 5∣n ∧
-      v^2=m^4-10*m^2*n^2+5*n^4 := by
-  have oc : Odd c := by
-    apply Nat.not_even_iff_odd.mp
-    rintro ⟨k,hk⟩
-    have elim {a b : ℕ} (o : Odd a) (eq : a^4+b^4=c^5) : False := by
-      obtain ⟨u,hu⟩ := o
-      have zz := congrArg (fun n:ℕ => (n:ZMod 4)) eq
-      rw [hu,hk] at zz; push_cast at zz
-      exact (by decide : ∀ u b k : ZMod 4, (2*u+1)^4+b^4≠(k+k)^5) _ _ _ zz
-    have ae := (Nat.even_or_odd a).resolve_right (fun ao => elim ao eqn)
-    have be := (Nat.even_or_odd b).resolve_right (fun bo => elim bo ((add_comm ..).trans eqn))
-    exact (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<2) (even_iff_two_dvd.mp ae) (even_iff_two_dvd.mp be)) co
-  obtain ⟨w,hw⟩ := GaussianPowers.extract_odd_power (a:=a^2) (b:=b^2) (co.pow 2 2) oc
-    (by decide : Odd 5) (by simpa [←pow_mul] using eqn)
-  have wr := congrArg Zsqrtd.re hw
-  have wi := congrArg Zsqrtd.im hw
-  change (w^5).re=((a^2:ℕ):ℤ) at wr
-  change (w^5).im=((b^2:ℕ):ℤ) at wi
-  simp [pow_succ] at wr wi
-  have ar : (a:ℤ)^2=w.re*quinticFactor w.re w.im := by dsimp [quinticFactor]; linear_combination -wr
-  have br : (b:ℤ)^2=w.im*quinticFactor w.im w.re := by dsimp [quinticFactor]; linear_combination -wi
-  have ic : IsCoprime ((a:ℤ)^2) ((b:ℤ)^2) := co.isCoprime.pow_left.pow_right
-  rw [ar,br] at ic
-  have st := ic.of_mul_left_left.of_mul_right_left
-  have opposite : (Odd w.re ∧ Even w.im) ∨ (Odd w.im ∧ Even w.re) := by
-    rcases Int.even_or_odd w.re with er|rr <;> rcases Int.even_or_odd w.im with ei|ri
-    · exact False.elim ((by decide : ¬IsUnit (2:ℤ)) (st.isUnit_of_dvd' (even_iff_two_dvd.mp er) (even_iff_two_dvd.mp ei)))
-    · exact Or.inr ⟨ri,er⟩
-    · exact Or.inl ⟨rr,ei⟩
-    · obtain ⟨r,hr⟩ := rr
-      obtain ⟨s,hs⟩ := ri
-      have even_of {a : ℕ} {s t : ℤ} (u v : ℤ) (su : s=2*u+1) (tv : t=2*v+1)
-          (e : (a:ℤ)^2=s*quinticFactor s t) : 2∣a := by
-        have ee := congrArg (fun n:ℤ => (n:ZMod 2)) e
-        dsimp [quinticFactor] at ee
-        rw [su,tv] at ee; push_cast at ee
-        apply (ZMod.natCast_eq_zero_iff _ _).mp
-        exact (by decide : ∀ a u v : ZMod 2, a^2=(2*u+1)*((2*u+1)^4-10*(2*u+1)^2*(2*v+1)^2+5*(2*v+1)^4) → a=0) _ _ _ ee
-      exact False.elim ((Nat.not_coprime_of_dvd_of_dvd (by decide : 1<2)
-        (even_of r s hr hs ar) (even_of s r hs hr br)) co)
-  have a0 : (a:ℤ)≠0 := by exact_mod_cast ap.ne'
-  have b0 : (b:ℤ)≠0 := by exact_mod_cast bp.ne'
-  rcases opposite with ⟨so,te⟩|⟨so,te⟩
-  · exact ordered_quintic_cover a0 b0 st so te ar br
-  · exact ordered_quintic_cover b0 a0 st.symm so te br ar
-
-end BealLayers.QuarticQuintic
-
-namespace BealLayers.QuarticSeptic
-
-def septicFactor {R : Type*} [CommRing R] (s t : R) :=
-  s^6-21*s^4*t^2+35*s^2*t^4-7*t^6
-
-private theorem septic_coprime {s t : ℤ} (cop : IsCoprime s t) (s7 : ¬(7:ℤ)∣s) :
-    IsCoprime s (septicFactor s t) := by
-  have c7 : IsCoprime 7 s := (show Prime (7:ℤ) by norm_num).coprime_iff_not_dvd.mpr s7
-  have base := c7.symm.neg_right.mul_right (cop.pow_right (n:=6))
-  rw [show septicFactor s t=(-7)*t^6+s*(s^5-21*s^3*t^2+35*s*t^4) by dsimp [septicFactor]; ring]
-  exact base.add_mul_left_right _
-
-private theorem positive_square {s t v : ℤ} (cop : IsCoprime s t)
-    (sq : septicFactor s t=v^2 ∨ septicFactor s t= -v^2) : septicFactor s t=v^2 := by
-  rcases sq with yes|bad
-  · exact yes
-  exfalso
-  have red := congrArg (fun n:ℤ => (n:ZMod 16)) bad
-  dsimp [septicFactor] at red; push_cast at red
-  let f : ZMod 16 →+* ZMod 2 := ZMod.castHom (by decide : 2∣16) _
-  have local' : ∀ s t v : ZMod 16, septicFactor s t= -v^2 → f s=0 ∧ f t=0 := by decide +kernel
-  have pair := local' _ _ _ red
-  simp only [map_intCast] at pair
-  exact (by decide : ¬IsUnit (2:ℤ)) (cop.isUnit_of_dvd'
-    ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp pair.1) ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp pair.2))
-
-private theorem septic_parameter {s t a : ℤ} (t0 : t≠0) (co : IsCoprime s t) (s7 : ¬(7:ℤ)∣s)
-    (e : a^2=s*septicFactor s t ∨ a^2= (-s)*septicFactor s t) :
-    ∃ x y : ℚ, y^2=x^6-21*x^4+35*x^2-7 := by
-  have cp := septic_coprime co s7
-  have roots : ∃ v : ℤ, septicFactor s t=v^2 ∨ septicFactor s t= -v^2 := by
-    rcases e with e|e
-    · exact Int.sq_of_isCoprime cp.symm (by rw [mul_comm]; exact e.symm)
-    · exact Int.sq_of_isCoprime cp.neg_left.symm (by rw [mul_comm]; exact e.symm)
-  obtain ⟨v,vv⟩ := roots
-  have ev := positive_square co vv
-  have qeq : (s:ℚ)^6-21*(s:ℚ)^4*(t:ℚ)^2+35*(s:ℚ)^2*(t:ℚ)^4-7*(t:ℚ)^6=(v:ℚ)^2 := by
-    dsimp [septicFactor] at ev; exact_mod_cast ev
-  refine ⟨(s:ℚ)/t,(v:ℚ)/(t:ℚ)^3,?_⟩
-  have tn : (t:ℚ)≠0 := by exact_mod_cast t0
-  field_simp [tn]
-  linear_combination -qeq
-
-theorem seventh_power_sextic_cover {a b c : ℕ} (ap : 0<a) (bp : 0<b) (co : a.Coprime b)
-    (eqn : a^4+b^4=c^7) : ∃ x y : ℚ, y^2=x^6-21*x^4+35*x^2-7 := by
-  have oc : Odd c := by
-    apply Nat.not_even_iff_odd.mp
-    rintro ⟨k,hk⟩
-    have elim {a b : ℕ} (o : Odd a) (eq : a^4+b^4=c^7) : False := by
-      obtain ⟨u,hu⟩ := o
-      have zz := congrArg (fun n:ℕ => (n:ZMod 4)) eq
-      rw [hu,hk] at zz; push_cast at zz
-      exact (by decide : ∀ u b k : ZMod 4, (2*u+1)^4+b^4≠(k+k)^7) _ _ _ zz
-    have ae := (Nat.even_or_odd a).resolve_right (fun ao => elim ao eqn)
-    have be := (Nat.even_or_odd b).resolve_right (fun bo => elim bo ((add_comm ..).trans eqn))
-    exact (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<2) (even_iff_two_dvd.mp ae) (even_iff_two_dvd.mp be)) co
-  obtain ⟨w,hw⟩ := GaussianPowers.extract_odd_power (a:=a^2) (b:=b^2) (co.pow 2 2) oc
-    (by decide : Odd 7) (by simpa [←pow_mul] using eqn)
-  have wr := congrArg Zsqrtd.re hw
-  have wi := congrArg Zsqrtd.im hw
-  change (w^7).re=((a^2:ℕ):ℤ) at wr
-  change (w^7).im=((b^2:ℕ):ℤ) at wi
-  simp [pow_succ] at wr wi
-  have ar : (a:ℤ)^2=w.re*septicFactor w.re w.im := by dsimp [septicFactor]; linear_combination -wr
-  have br : (b:ℤ)^2=(-w.im)*septicFactor w.im w.re := by dsimp [septicFactor]; linear_combination -wi
-  have ic : IsCoprime ((a:ℤ)^2) ((b:ℤ)^2) := co.isCoprime.pow_left.pow_right
-  rw [ar,br] at ic
-  have cg : IsCoprime w.re w.im := by simpa using (ic.of_mul_left_left.of_mul_right_left).neg_right
-  have ar0 : w.re≠0 := by intro hh; rw [hh,zero_mul] at ar; exact pow_ne_zero 2 (by exact_mod_cast ap.ne') ar
-  have bi0 : w.im≠0 := by intro hh; rw [hh,neg_zero,zero_mul] at br; exact pow_ne_zero 2 (by exact_mod_cast bp.ne') br
-  by_cases sr : (7:ℤ)∣w.re
-  · have si : ¬(7:ℤ)∣w.im := fun h => (by decide : ¬IsUnit (7:ℤ)) (cg.isUnit_of_dvd' sr h)
-    exact septic_parameter ar0 cg.symm si (.inr br)
-  · exact septic_parameter bi0 cg sr (.inl ar)
-
-theorem seventh_power_elliptic_cover {a b c : ℕ} (ap : 0<a) (bp : 0<b) (co : a.Coprime b)
-    (eqn : a^4+b^4=c^7) : ∃ x y : ℚ, y^2=x^3-7*x-7 := by
-  obtain ⟨s,t,eq⟩ := seventh_power_sextic_cover ap bp co eqn
-  exact ⟨(s^2-7)/4,t/8,by linear_combination eq/64⟩
-
-end BealLayers.QuarticSeptic
-
-namespace BealLayers.SepticDescent
-
-/-- The only surviving square class in the real cubic order is the identity. -/
-theorem septic_integral_square {A D B : ℤ} (dn : D≠0) (co : IsCoprime A D)
-    (eqn : B^2=A^3-7*A*D^4-7*D^6) : ∃ w:O, w^2=(A:O)-(D:O)^2*theta := by
-  obtain ⟨w,h|h|h|h⟩ := septic_four_square_classes co eqn
-  · exact ⟨w,h.symm⟩
-  · exact False.elim (septic_real_square_class dn w h)
-  · exact False.elim ((septic_exclude_two_unit_classes co eqn w).1 h)
-  · exact False.elim ((septic_exclude_two_unit_classes co eqn w).2 h)
-
-/-- The elliptic curve y² = x³ − 7x − 7 has no affine rational points. -/
-theorem septic_elliptic_empty (x y:ℚ) : y^2≠x^3-7*x-7 := by
-  apply BealLayers.SepticHeight.no_points_of_halving _ x y
-  intro p q hp
-  obtain ⟨A,D,B,dn,co,eqn,rfl⟩ := septic_integral_coordinates hp
-  obtain ⟨w,hw⟩ := septic_integral_square dn co eqn
-  exact septic_rational_halving dn hw
-
-end BealLayers.SepticDescent
-
-namespace BealLayers.QuarticSeptic
-
-theorem primitive_fourth_sum_seventh {a b c : ℕ} (ap : 0<a) (bp : 0<b) (co : a.Coprime b) :
-    a^4+b^4≠c^7 := by
-  intro eqn
-  obtain ⟨x,y,h⟩ := seventh_power_elliptic_cover ap bp co eqn
-  exact BealLayers.SepticDescent.septic_elliptic_empty x y h
-
-theorem signed_fourth_sum_seventh {a b c : ℤ} (ap : a≠0) (bp : b≠0) (co : a.natAbs.Coprime b.natAbs) :
-    a^4+b^4≠c^7 := by
-  intro eqn
-  apply primitive_fourth_sum_seventh (c:=c.natAbs) (Int.natAbs_pos.mpr ap) (Int.natAbs_pos.mpr bp) co
-  have h := congrArg abs eqn
-  rw [abs_of_nonneg (by positivity),abs_pow] at h
-  exact_mod_cast (show (a.natAbs:ℤ)^4+(b.natAbs:ℤ)^4=(c.natAbs:ℤ)^7 by
-    simpa only [Int.natCast_natAbs,Even.pow_abs (show Even 4 by decide)] using h)
-
-end BealLayers.QuarticSeptic
-
-namespace BealLayers.SepticDescent
-
 /-- A rational point on a monic integral cubic equation has primitive
 integral numerator, square denominator and the corresponding integral ordinate. -/
 theorem primitive_monic_cubic_coordinates {g s t:ℤ} {x y:ℚ}
@@ -1518,6 +1017,68 @@ theorem primitive_monic_cubic_coordinates {g s t:ℤ} {x y:ℚ}
   exact ⟨a,d,B,dn,aq.of_isCoprime_of_dvd_right (dq ▸ dvd_pow_self _ (by decide)),
     by dsimp [F] at BF; rw [dq] at BF; linear_combination BF,xd,
     (eq_div_iff (pow_ne_zero _ dq0)).mpr By.symm⟩
+
+end BealLayers.SepticDescent
+
+namespace BealLayers.SepticDescent
+
+open UnitReduction
+
+def modFourRep (z : O) : ZMod 4 × ZMod 4 × ZMod 4 := (z.a,z.b,z.c)
+
+private def localSquare (s : Bool) (x y z : ZMod 4) : ZMod 4 × ZMod 4 × ZMod 4 :=
+  let a := mulCoord x y z x y z
+  let b := mulCoord y z x y z x
+  let c := mulCoord z x y z x y
+  if s then (mulCoord 0 0 1 a b c,mulCoord 0 1 0 b c a,mulCoord 1 0 0 c a b)
+  else (mulCoord 1 0 0 a b c,mulCoord 0 0 1 b c a,mulCoord 0 1 0 c a b)
+
+private theorem unitSquareReduction (w : O) :
+    modFourRep ((u0*u2)*w^2)=localSquare true w.a w.b w.c ∧
+    modFourRep ((u0*u1)*w^2)=localSquare false w.a w.b w.c := by
+  have p1 : u0*u2=(⟨0,0,1⟩:O) := by decide
+  have p2 : u0*u1=(⟨1,0,0⟩:O) := by decide
+  rw [p1,p2]
+  constructor <;> ext <;> simp [localSquare,modFourRep,sq,mulCoord]
+
+private theorem primitiveSepticShapes {A D B : ℤ} (cop : IsCoprime A D)
+    (point : B^2=A^3-7*A*D^4-7*D^6) :
+    modFourRep ((A:O)-(D:O)^2*theta)=(1,3,0) ∨
+      modFourRep ((A:O)-(D:O)^2*theta)=(3,3,3) := by
+  have red : modFourRep ((A:O)-(D:O)^2*theta)=
+      (-(A:ZMod 4)+(D:ZMod 4)^2,-(A:ZMod 4)-(D:ZMod 4)^2,-(A:ZMod 4)) := by
+    ext <;> simp [modFourRep,sq,theta,mulCoord] <;> ring
+  rw [red]
+  have mod := congrArg (fun t:ℤ => (t:ZMod 4)) point
+  push_cast at mod
+  have prim : 2*(A:ZMod 4)≠0 ∨ 2*(D:ZMod 4)≠0 := by
+    by_contra! hh
+    obtain ⟨s,t,h⟩ := cop
+    have eq := congrArg (fun n:ℤ => (n:ZMod 4)) h
+    push_cast at eq
+    exact (by decide : (2:ZMod 4)≠0) (by linear_combination -2*eq+(s:ZMod 4)*hh.1+(t:ZMod 4)*hh.2)
+  exact (by decide : ∀ a d b : ZMod 4, (2*a≠0 ∨ 2*d≠0) →
+    b^2=a^3-7*a*d^4-7*d^6 → (-a+d^2,-a-d^2,-a)=(1,3,0) ∨
+       (-a+d^2,-a-d^2,-a)=(3,3,3)) _ _ _ prim mod
+
+theorem septic_shape_excludes_two {alpha : O} (geom : modFourRep alpha=(1,3,0) ∨ modFourRep alpha=(3,3,3)) (w : O) :
+    alpha≠(u0*u2)*w^2 ∧ alpha≠(u0*u1)*w^2 := by
+  have certificate : ∀ (s : Bool) (x y z : ZMod 4), localSquare s x y z≠(1,3,0) ∧
+    localSquare s x y z≠(3,3,3) := by decide
+  constructor
+  · intro h
+    rw [h,(unitSquareReduction w).1] at geom
+    exact geom.elim (certificate true _ _ _).1 (certificate true _ _ _).2
+  · intro h
+    rw [h,(unitSquareReduction w).2] at geom
+    exact geom.elim (certificate false _ _ _).1 (certificate false _ _ _).2
+
+/-- Two nontrivial unit square classes are incompatible with primitive
+rational coordinates already at the prime two. -/
+theorem septic_exclude_two_unit_classes {A D B : ℤ} (cop : IsCoprime A D)
+    (point : B^2=A^3-7*A*D^4-7*D^6) (w : O) :
+    ((A:O)-(D:O)^2*theta≠(u0*u2)*w^2) ∧ ((A:O)-(D:O)^2*theta≠(u0*u1)*w^2) := by
+  exact septic_shape_excludes_two (primitiveSepticShapes cop point) w
 
 end BealLayers.SepticDescent
 
@@ -1756,6 +1317,198 @@ theorem second_septic_halving (x y : ℚ) (p : y^2=x^3+98*x^2+2401*x+16807) :
   exact second_septic_rational_halving dn hu
 
 end BealLayers.SepticDescent
+
+namespace BealLayers.SepticHeight
+
+private def N (a b:ℤ) := a^4+14*a^2*b^2+56*a*b^3+49*b^4
+private def D (a b:ℤ) := 4*b*(a^3-7*a*b^2-7*b^3)
+private def A (a b:ℤ) := 4*a^3-28*a^2*b+28*a*b^2+84*b^3
+private def B (a b:ℤ) := 7*a^3-21*a^2*b+70*a*b^2+147*b^3
+private def C (a b:ℤ) := -12*a^2*b+112*b^3
+private def E (a b:ℤ) := 3*a^3+35*a*b^2+189*b^3
+
+private theorem identities (a b:ℤ) :
+    4*a^7=A a b*N a b+B a b*D a b ∧ 196*b^7=C a b*N a b+E a b*D a b := by
+  constructor <;> dsimp [A,B,C,E,N,D] <;> ring
+
+private theorem finite_common {a b g:ℤ} (c:IsCoprime a b) (n:g∣N a b) (d:g∣D a b) : g∣196 := by
+  have pair := identities a b
+  have aa : g∣4*a^7 := pair.1 ▸ dvd_add (dvd_mul_of_dvd_right n _) (dvd_mul_of_dvd_right d _)
+  have bb : g∣196*b^7 := pair.2 ▸ dvd_add (dvd_mul_of_dvd_right n _) (dvd_mul_of_dvd_right d _)
+  have aaa : g∣196*a^7 := (show (4:ℤ)*a^7 ∣ 196*a^7 by use 49; ring) |> aa.trans
+  obtain ⟨s,t,st⟩ := (c.pow_left (m:=7)).pow_right (n:=7)
+  have comb := dvd_add (dvd_mul_of_dvd_right aaa s) (dvd_mul_of_dvd_right bb t)
+  have e : s*(196*a^7)+t*(196*b^7)=196 := by linear_combination 196*st
+  rwa [e] at comb
+
+theorem cubic_bound (a b H u v w t:ℤ) (ha:|a|≤H) (hb:|b|≤H) :
+    |u*a^3+v*a^2*b+w*a*b^2+t*b^3|≤(|u|+|v|+|w|+|t|)*H^3 := by
+  have bound : 0≤H := (abs_nonneg a).trans ha
+  calc
+    _ ≤ |u*a^3|+|v*a^2*b|+|w*a*b^2|+|t*b^3| := by
+      apply (abs_add_le ..).trans
+      gcongr
+      apply (abs_add_le ..).trans
+      gcongr
+      exact abs_add_le ..
+    _ ≤ |u| * H^3+|v| * H^2*H+|w| * H*H^2+|t| * H^3 := by
+      simp only [abs_mul,abs_pow]
+      gcongr
+    _ = _ := by ring
+
+private theorem arch_bound (a b:ℤ) (bp:0<b) :
+    (max a.natAbs b.natAbs)^4≤98*max (N a b).natAbs (D a b).natAbs := by
+  let H := max |a| |b|
+  let M := max |N a b| |D a b|
+  have ha : |a|≤H := le_max_left ..
+  have hb : |b|≤H := le_max_right ..
+  have hp : 0<H := (abs_pos.mpr bp.ne').trans_le hb
+  have Nl : |N a b|≤M := le_max_left ..
+  have Dl : |D a b|≤M := le_max_right ..
+  have Mp : 0≤M := (abs_nonneg _).trans Nl
+  have cA : |A a b|≤144*H^3 := by
+    simpa [A,sub_eq_add_neg] using cubic_bound a b H 4 (-28) 28 84 ha hb
+  have cB : |B a b|≤245*H^3 := by
+    simpa [B,sub_eq_add_neg] using cubic_bound a b H 7 (-21) 70 147 ha hb
+  have cC : |C a b|≤124*H^3 := by
+    simpa [C] using cubic_bound a b H 0 (-12) 0 112 ha hb
+  have cE : |E a b|≤227*H^3 := by
+    simpa [E] using cubic_bound a b H 3 0 35 189 ha hb
+  have collect {s u v w k l:ℤ} (eq:s*w^7=u*N a b+v*D a b) (sp:0 ≤ s)
+      (eu:|u|≤k*H^3) (ev:|v|≤l*H^3) : s*|w|^7≤(k+l)*H^3*M := by
+    calc s*|w|^7 = |s*w^7| := by rw [abs_mul,abs_pow,abs_of_nonneg sp]
+         _ ≤ |u*N a b|+|v*D a b| := eq ▸ abs_add_le ..
+         _ ≤ (k*H^3)*M+(l*H^3)*M := by
+           simp only [abs_mul]
+           exact add_le_add (mul_le_mul eu Nl (abs_nonneg _) ((abs_nonneg _).trans eu))
+             (mul_le_mul ev Dl (abs_nonneg _) ((abs_nonneg _).trans ev))
+         _ = _ := by ring
+  have a7 := collect (identities a b).1 (by decide) cA cB
+  have b7 := collect (identities a b).2 (by decide) cC cE
+  have cap : H^4≤98*M := by
+    apply le_of_mul_le_mul_right (a:=H^3) _ (by positivity)
+    rcases le_total |a| |b| with lo|hi
+    · have h : H=|b| := max_eq_right lo
+      rw [←h] at b7
+      nlinarith only [b7,mul_nonneg (pow_nonneg hp.le 3) Mp]
+    · have h : H=|a| := max_eq_left hi
+      rw [←h] at a7
+      nlinarith only [a7,mul_nonneg (pow_nonneg hp.le 3) Mp]
+  exact_mod_cast (show (max (a.natAbs:ℤ) (b.natAbs:ℤ))^4≤
+    98*max ((N a b).natAbs:ℤ) ((D a b).natAbs:ℤ) by simpa [H,M,Int.natCast_natAbs] using cap)
+
+private def H (x:ℚ) := max x.num.natAbs x.den
+
+theorem reduced_scale {x : ℚ} {p q : ℤ} (q0 : q≠0) (hv : x=(p:ℚ)/q) :
+    ∃ g : ℤ, g≠0 ∧ p=g*x.num ∧ q=g*(x.den:ℤ) := by
+  have dx : (x.den:ℤ)≠0 := by exact_mod_cast x.den_ne_zero
+  have eq : p*(x.den:ℤ)=x.num*q := by
+    exact_mod_cast (div_eq_div_iff (by exact_mod_cast q0) (by exact_mod_cast x.den_ne_zero)).mp
+      (hv.symm.trans x.num_div_den.symm)
+  have cop := (Int.isCoprime_iff_nat_coprime.mpr (by simpa using x.reduced) :
+    IsCoprime x.num (x.den:ℤ)).isRelPrime
+  have bd : (x.den:ℤ)∣q := cop.symm.dvd_of_dvd_mul_left (eq ▸ dvd_mul_left _ _)
+  obtain ⟨g,hg⟩ := bd
+  refine ⟨g,fun z => q0 (by simpa [z] using hg),?_,by simpa [mul_comm] using hg⟩
+  apply mul_right_cancel₀ dx
+  rw [eq,hg]; ring
+
+private theorem no_rational_root (u:ℚ) : u^3-7*u-7≠0 := by
+  intro eq
+  let a := u.num
+  let b : ℤ := u.den
+  have ub : u=(a:ℚ)/b := u.num_div_den.symm
+  have b0 : (b:ℚ)≠0 := by dsimp [b]; exact_mod_cast u.den_ne_zero
+  have eqZ : a^3-7*a*b^2-7*b^3=0 := by
+    rw [ub] at eq
+    field_simp [b0] at eq
+    exact_mod_cast (show (a:ℚ)^3-7*a*(b:ℚ)^2-7*(b:ℚ)^3=0 by linear_combination eq)
+  have em := congrArg (fun v:ℤ => (v:ZMod 2)) eqZ
+  push_cast at em
+  obtain ⟨aa,bb⟩ := (by decide : ∀ a b : ZMod 2, a^3-7*a*b^2-7*b^3=0 → a=0 ∧ b=0) a b em
+  have pa := Int.natAbs_dvd_natAbs.mpr ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp aa)
+  have pb := Int.natAbs_dvd_natAbs.mpr ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp bb)
+  exact (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<2) (by simpa [a] using pa)
+    (by simpa [b] using pb)) u.reduced
+
+private theorem growth {x u:ℚ} (eq:x*(4*(u^3-7*u-7))=u^4+14*u^2+56*u+49) :
+    H u^4≤19208*H x := by
+  let a := u.num
+  let b : ℤ := u.den
+  have bp : 0<b := by dsimp [b]; exact_mod_cast u.den_pos
+  have b0 : (b:ℚ)≠0 := by exact_mod_cast bp.ne'
+  have ub : u=(a:ℚ)/b := u.num_div_den.symm
+  have de : (D a b:ℚ)=4*(u^3-7*u-7)*(b:ℚ)^4 := by
+    dsimp [D]; push_cast; rw [ub]; field_simp <;> ring
+  have dn : D a b≠0 := by
+    have h : (D a b:ℚ)≠0 := de ▸ mul_ne_zero (mul_ne_zero (by decide) (no_rational_root u)) (pow_ne_zero _ b0)
+    exact_mod_cast h
+  have val : x=(N a b:ℚ)/(D a b:ℚ) := by
+    apply (eq_div_iff (by exact_mod_cast dn)).mpr
+    rw [de,←mul_assoc,eq,ub]
+    dsimp [N]; push_cast; field_simp <;> ring
+  obtain ⟨g,_,ng,dg⟩ := reduced_scale dn val
+  have gc := finite_common (Int.isCoprime_iff_nat_coprime.mpr (by simpa [a,b] using u.reduced))
+    (show g∣N a b from ⟨_,ng⟩) (show g∣D a b from ⟨_,dg⟩)
+  have lim : g.natAbs≤196 := Nat.le_of_dvd (by decide) (Int.natAbs_dvd_natAbs.mpr gc)
+  have v := arch_bound a b bp
+  have fact : max (N a b).natAbs (D a b).natAbs=g.natAbs*H x := by
+    rw [ng,dg,Int.natAbs_mul,Int.natAbs_mul,Nat.mul_max_mul_left]; rfl
+  rw [fact] at v
+  exact v.trans (by rw [←mul_assoc]; gcongr; omega)
+
+private def quartic (a b:ℤ) := a^3*b-7*a*b^3-7*b^4
+private theorem terminal : ∀ s:Bool, ∀ a b:Fin 27, 0<b.val →
+    let F := quartic (if s then (a.val:ℤ) else -(a.val:ℤ)) b.val
+    ¬(0≤F ∧ F.toNat.sqrt^2=F.toNat) := by decide +kernel
+
+/-- Everywhere rational halving on y²=x³−7x−7 forces the affine locus to be empty. -/
+theorem no_points_of_halving
+    (half : ∀ x y:ℚ, y^2=x^3-7*x-7 → ∃ u v:ℚ, v^2=u^3-7*u-7 ∧
+      x*(4*(u^3-7*u-7))=u^4+14*u^2+56*u+49) (x y:ℚ) : y^2≠x^3-7*x-7 := by
+  intro eq
+  classical
+  let P := fun n:ℕ => ∃ x y:ℚ, y^2=x^3-7*x-7 ∧ H x=n
+  have existsP : ∃ n, P n := ⟨_,x,y,eq,rfl⟩
+  obtain ⟨s,t,pt,ht⟩ := Nat.find_spec existsP
+  obtain ⟨u,v,pu,du⟩ := half s t pt
+  have small := Nat.find_min' existsP (show P (H u) from ⟨_,_,pu,rfl⟩)
+  rw [←ht] at small
+  have grow := (growth du).trans (Nat.mul_le_mul_left 19208 small)
+  have cap : H u<27 := by
+    by_contra! big
+    have h3 := Nat.pow_le_pow_left big 3
+    nlinarith only [grow,h3,Nat.mul_le_mul_right (H u) h3,big]
+  let a:=u.num
+  let b:=u.den
+  have ca : a.natAbs<27 := (le_max_left ..).trans_lt cap
+  have cb : b<27 := (le_max_right ..).trans_lt cap
+  have base : u=(a:ℚ)/b := u.num_div_den.symm
+  have b0 : (b:ℚ)≠0 := by exact_mod_cast u.den_ne_zero
+  rw [base] at pu
+  field_simp [b0] at pu
+  have square : IsSquare ((quartic a b:ℤ):ℚ) := by
+    refine ⟨v*b^2,?_⟩
+    dsimp [quartic]; push_cast
+    linear_combination -(b:ℚ)*pu
+  obtain ⟨w,hw⟩ := Rat.isSquare_intCast_iff.mp square
+  have sq : 0≤quartic a b ∧ (quartic a b).toNat.sqrt^2=(quartic a b).toNat := by
+    rw [hw]
+    constructor
+    · exact mul_self_nonneg _
+    · have ee : w*w=(w.natAbs*w.natAbs:ℕ) := by push_cast; rw [←sq,←sq,sq_abs]
+      rw [ee,Int.toNat_natCast,Nat.sqrt_eq,pow_two]
+  have sign : ∃ k:Bool, (if k then (a.natAbs:ℤ) else -(a.natAbs:ℤ))=a := by
+    by_cases z : 0≤a
+    · exact ⟨true,by simp [Int.natCast_natAbs,abs_of_nonneg z]⟩
+    · exact ⟨false,by simp [Int.natCast_natAbs,abs_of_neg (lt_of_not_ge z)]⟩
+  obtain ⟨k,hk⟩ := sign
+  have fin := terminal k ⟨_,ca⟩ ⟨_,cb⟩ u.den_pos
+  dsimp only at fin
+  rw [hk] at fin
+  exact fin sq
+
+end BealLayers.SepticHeight
 
 namespace BealLayers.SepticCycloHeight
 
@@ -2023,6 +1776,500 @@ theorem ramified_seventh_sum {x y b : ℤ} (cop : IsCoprime x y)
     cop.neg_right (by simpa using ram) bn
 
 end BealLayers.PhiSeven
+
+namespace BealLayers.PhiSeven
+
+set_option maxHeartbeats 800000 in
+theorem seventh_residue (u:ℕ) : (u:ZMod 49)^7=((u%7:ℕ):ZMod 49)^7 := by
+  let a : ZMod 49 := ((u%7:ℕ):ZMod 49)
+  let k : ZMod 49 := ((u/7:ℕ):ZMod 49)
+  have us : (u:ZMod 49)=a+7*k := by
+    have h := congrArg (fun n:ℕ => (n:ZMod 49)) (Nat.mod_add_div u 7).symm
+    push_cast at h; exact h
+  rw [us]
+  change (a+7*k)^7=a^7
+  calc (a+7*k)^7=a^7+49*(a^6*k+21*a^5*k^2+245*a^4*k^3+
+         1715*a^3*k^4+7203*a^2*k^5+16807*a*k^6+16807*k^7) := by ring
+       _=a^7 := by rw [show (49:ZMod 49)=0 by decide]; ring
+
+/-- The even-output fourth-power difference forces a ramified seventh
+difference, because −2 is a nonsquare modulo seven. -/
+theorem even_fourth_difference_terminal {U V W:ℕ} (vp:0<V) (cop:W.Coprime U) :
+    W^7≠U^14+256*V^14 := by
+  intro h
+  have red := congrArg (fun n:ℕ => (n:ZMod 49)) h
+  push_cast at red
+  rw [show 14=7*2 by decide,pow_mul,pow_mul,seventh_residue W,seventh_residue U,seventh_residue V] at red
+  let i : Fin 7 := ⟨U%7,Nat.mod_lt _ (by decide)⟩
+  let j : Fin 7 := ⟨V%7,Nat.mod_lt _ (by decide)⟩
+  let k : Fin 7 := ⟨W%7,Nat.mod_lt _ (by decide)⟩
+  have cert : ∀ i j k:Fin 7, (k.val:ZMod 49)^7=((i.val:ZMod 49)^7)^2+256*((j.val:ZMod 49)^7)^2 →
+      j.val=0 ∧ k.val=i.val^2%7 := by decide +kernel
+  have rc := cert i j k red
+  have res : W%7=(U%7)^2%7 := rc.2
+  have mW : ((W:ℤ):ZMod 7)=((U:ℤ):ZMod 7)^2 := by
+    have eq := congrArg (fun t:ℕ => (t:ZMod 7)) res
+    simpa using eq
+  have ram : (7:ℤ)∣(W:ℤ)-(U:ℤ)^2 := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (by push_cast; exact sub_eq_zero.mpr mW)
+  apply ramified_seventh_difference (x:=(W:ℤ)) (y:=(U:ℤ)^2) (b:=16*(V:ℤ)^7) cop.isCoprime.pow_right ram (by positivity)
+  have eqI : (W:ℤ)^7=(U:ℤ)^14+256*(V:ℤ)^14 := by exact_mod_cast h
+  linear_combination eqI
+
+end BealLayers.PhiSeven
+
+namespace BealLayers.PhiSeven
+
+theorem odd_fourth_difference_terminal {p q r:ℕ} (pp:0<p) (qp:0<q) (co:p.Coprime q) (ne:p≠q) :
+    p^14+q^14≠2*r^7 := by
+  intro eqn
+  have rc {a b : ℕ} (cc : a.Coprime b) (e : a^14+b^14=2*r^7) : r.Coprime a := by
+    by_contra no
+    obtain ⟨s,hs,sr,sa⟩ := Nat.Prime.not_coprime_iff_dvd.mp no
+    have se : s∣a^14+b^14 := e ▸ dvd_mul_of_dvd_right (dvd_pow sr (by decide)) _
+    have sb : s∣b := hs.dvd_of_dvd_pow ((Nat.dvd_add_left (dvd_pow sa (by decide : (14:ℕ)≠0))).mp
+      (by simpa only [add_comm] using se : s∣b^14+a^14))
+    exact (Nat.not_coprime_of_dvd_of_dvd hs.one_lt sa sb) cc
+  have rev := (add_comm (q^14) (p^14)).trans eqn
+  have cr := (rc co eqn).mul_right (rc co.symm rev)
+
+  have er : (p:ℤ)^14+(q:ℤ)^14=2*(r:ℤ)^7 := by exact_mod_cast eqn
+  have cc : IsCoprime (r:ℤ) ((p:ℤ)*(q:ℤ)) := by exact_mod_cast cr.isCoprime
+  have red := congrArg (fun n:ℕ => (n:ZMod 49)) eqn
+  push_cast at red
+  rw [show 14=7*2 by decide,pow_mul,pow_mul,seventh_residue p,seventh_residue q,seventh_residue r] at red
+  let i : Fin 7 := ⟨p%7,Nat.mod_lt _ (by decide)⟩
+  let j : Fin 7 := ⟨q%7,Nat.mod_lt _ (by decide)⟩
+  let k : Fin 7 := ⟨r%7,Nat.mod_lt _ (by decide)⟩
+  have cert : ∀ i j k:Fin 7, ((i.val:ZMod 49)^7)^2+((j.val:ZMod 49)^7)^2=2*(k.val:ZMod 49)^7 →
+      (k.val:ZMod 7)=(i.val:ZMod 7)*j.val ∨ (k.val:ZMod 7)= -((i.val:ZMod 7)*j.val) := by decide +kernel
+  have sig : (r:ZMod 7)=(p:ZMod 7)*q ∨ (r:ZMod 7)= -((p:ZMod 7)*q) := by simpa [i,j,k] using cert i j k red
+  rcases sig with pos|neg
+  · have ram : (7:ℤ)∣(r:ℤ)-(p:ℤ)*q := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (by push_cast; exact sub_eq_zero.mpr pos)
+    have same := ramified_seventh_square_twopower (j:=1) cc ram
+      (b:=(p:ℤ)^7-(q:ℤ)^7) (by linear_combination -er)
+    have zs : ((p:ℤ)^7-(q:ℤ)^7)^2=0 := by rw [same] at er; linear_combination er
+    have pe : (p:ℤ)^7=(q:ℤ)^7 := sub_eq_zero.mp (eq_zero_of_pow_eq_zero zs)
+    exact ne (by exact_mod_cast (Odd.pow_inj (by decide : Odd 7)).mp pe)
+  · have ram : (7:ℤ)∣(r:ℤ)-(-((p:ℤ)*q)) := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (by push_cast; exact sub_eq_zero.mpr neg)
+    have same := ramified_seventh_square_twopower (j:=1) cc.neg_right ram
+      (b:=(p:ℤ)^7+(q:ℤ)^7) (by linear_combination -er)
+    have ppq : 0<(p:ℤ)*q := by positivity
+    omega
+
+end BealLayers.PhiSeven
+
+namespace BealLayers.SepticDescent
+
+private def traceU (u : O) : ℤ := -(u.a+u.b+u.c)
+
+private def secondU (u : O) : ℤ := traceU (u*O.sigma u)
+
+private theorem septic_symmetric_sums (u : O) (A D : ℤ)
+    (hs : u^2=(A:O)-(D:O)^2*(⟨-1,1,0⟩:O)) :
+    (traceU u)^2-2*secondU u=3*A ∧
+      (secondU u)^2-2*traceU u*O.N u=3*A^2-7*D^4 ∧
+      (O.N u)^2=A^3-7*A*D^4-7*D^6 := by
+  let V := (A:O)-(D:O)^2*(⟨-1,1,0⟩:O)
+  have h1 : (traceU u)^2-2*secondU u=traceU (u^2) := by
+    simp [traceU,secondU,O.sigma,sq,mulCoord]; ring
+  have h2 : (secondU u)^2-2*traceU u*O.N u=secondU (u^2) := by
+    simp [traceU,secondU,O.sigma,O.N,normForm,sq,mulCoord]; ring
+  have h3 : (O.N u)^2=O.N (u^2) := by rw [sq,sq,O.norm_multiply]
+  rw [hs] at h1 h2 h3
+  refine ⟨h1.trans ?_,h2.trans ?_,h3.trans ?_⟩
+  · simp [traceU,sq,mulCoord]; ring
+  · simp [secondU,traceU,O.sigma,sq,mulCoord]; ring
+  · simp [O.N,normForm,sq,mulCoord]; ring
+
+private theorem halving_from_symmetric_sums {a q r s : ℚ}
+    (e1 : q^2-2*r=3*a) (e2 : r^2-2*q*s=3*a^2-7) (e3 : s^2=a^3-7*a-7) :
+    ∃ u v : ℚ, v^2=u^3-7*u-7 ∧
+      a*(4*(u^3-7*u-7))=u^4+14*u^2+56*u+49 := by
+  let u := a+r
+  let v := s-q*r
+  have curve : v^2=u^3-7*u-7 := by
+    dsimp [u,v]; linear_combination e3+r*e2+r^2*e1
+  have tangent : 3*u^2-7= -2*q*v := by dsimp [u,v]; linear_combination -e2-2*r*e1
+  have sum : q^2=a+2*u := by dsimp [u]; linear_combination e1
+  have dup : (3*u^2-7)^2=4*(a+2*u)*(u^3-7*u-7) := by
+    calc _ = 4*q^2*v^2 := by rw [tangent]; ring
+         _ = _ := by rw [curve,sum]
+  exact ⟨u,v,curve,by linear_combination -dup⟩
+
+/-- A square root in the real cubic field gives a rational half point on
+the septic descent elliptic curve, with the duplication identity written
+homogeneously so that it also applies at zeros of its denominator. -/
+theorem septic_rational_halving {A D : ℤ} {U : O} (D0 : D≠0)
+    (hs : U^2=(A:O)-(D:O)^2*(⟨-1,1,0⟩:O)) :
+    ∃ u v : ℚ, v^2=u^3-7*u-7 ∧
+      ((A:ℚ)/(D:ℚ)^2)*(4*(u^3-7*u-7))=u^4+14*u^2+56*u+49 := by
+  obtain ⟨s1,s2,s3⟩ := septic_symmetric_sums U A D hs
+  let q : ℚ := traceU U
+  let r : ℚ := secondU U
+  let s : ℚ := O.N U
+  have e1 : q^2-2*r=3*(A:ℚ) := by dsimp only [q,r]; exact_mod_cast s1
+  have e2 : r^2-2*q*s=3*(A:ℚ)^2-7*(D:ℚ)^4 := by dsimp only [q,r,s]; exact_mod_cast s2
+  have e3 : s^2=(A:ℚ)^3-7*A*(D:ℚ)^4-7*(D:ℚ)^6 := by dsimp only [s]; exact_mod_cast s3
+  have dn : (D:ℚ)≠0 := by exact_mod_cast D0
+  apply halving_from_symmetric_sums (q:=q/D) (r:=r/(D:ℚ)^2) (s:=s/(D:ℚ)^3)
+  · field_simp; linear_combination e1
+  · field_simp; linear_combination e2
+  · field_simp; linear_combination e3
+
+end BealLayers.SepticDescent
+
+namespace BealLayers.SepticDescent
+
+/-- A rational point on a short integral Weierstrass equation has primitive
+integral numerator, square denominator and the corresponding integral ordinate. -/
+theorem primitive_short_weierstrass_coordinates {s t:ℤ} {x y:ℚ}
+    (h:y^2=x^3+(s:ℚ)*x+t) : ∃ A D B:ℤ, D≠0 ∧ IsCoprime A D ∧
+      B^2=A^3+s*A*D^4+t*D^6 ∧ x=(A:ℚ)/(D:ℚ)^2 ∧ y=(B:ℚ)/(D:ℚ)^3 := by
+  let a:=x.num
+  let q:ℤ:=x.den
+  let F:=a^3+s*a*q^2+t*q^3
+  have qp : 0<q := by dsimp [q]; exact_mod_cast x.den_pos
+  have q0 : (q:ℚ)≠0 := by exact_mod_cast qp.ne'
+  have rep : x=(a:ℚ)/q := x.num_div_den.symm
+  have aq : IsCoprime a q := Int.isCoprime_iff_nat_coprime.mpr (by simpa [a,q] using x.reduced)
+  have qf : IsCoprime q F := by
+    obtain ⟨u,v,uv⟩ := aq.symm.pow_right (n:=3)
+    exact ⟨u-v*(s*a*q+t*q^2),v,by dsimp [F]; linear_combination uv⟩
+  have fvalue : y^2*(q:ℚ)^3=(F:ℚ) := by
+    rw [rep] at h
+    dsimp [F]; push_cast
+    field_simp [q0] at h
+    linear_combination h
+  obtain ⟨k,hk⟩ := RationalTwoDescent.integer_square (z:=y*q^2) (n:=q*F)
+    (by push_cast; linear_combination (q:ℚ)*fvalue)
+  obtain ⟨d,ed⟩ := Int.sq_of_isCoprime qf hk.symm
+  have dq : q=d^2 := by rcases ed with h|h <;> nlinarith only [qp,h,sq_nonneg d]
+  have dn : d≠0 := by intro z; simp [dq,z] at qp
+  have dq0 : (d:ℚ)≠0 := by exact_mod_cast dn
+  have xd : x=(a:ℚ)/(d:ℚ)^2 := by simpa [dq] using rep
+  have fy : (y*(d:ℚ)^3)^2=(F:ℚ) := by rw [dq] at fvalue; push_cast at fvalue; linear_combination fvalue
+  obtain ⟨b,hb⟩ := RationalTwoDescent.integer_square fy
+  have signed : ∃ B:ℤ, B^2=F ∧ (B:ℚ)=y*(d:ℚ)^3 := by
+    have sqr : (b:ℚ)^2=(y*(d:ℚ)^3)^2 := fy ▸ (by exact_mod_cast hb)
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp sqr with pos|neg
+    · exact ⟨b,hb,pos⟩
+    · exact ⟨-b,by simpa using hb,by push_cast; linear_combination -neg⟩
+  obtain ⟨B,BF,By⟩ := signed
+  exact ⟨a,d,B,dn,aq.of_isCoprime_of_dvd_right (dq ▸ dvd_pow_self _ (by decide)),
+    by dsimp [F] at BF; rw [dq] at BF; linear_combination BF,xd,
+    (eq_div_iff (pow_ne_zero _ dq0)).mpr By.symm⟩
+
+theorem septic_integral_coordinates {x y:ℚ} (h:y^2=x^3-7*x-7) :
+    ∃ A D B:ℤ, D≠0 ∧ IsCoprime A D ∧ B^2=A^3-7*A*D^4-7*D^6 ∧ x=(A:ℚ)/(D:ℚ)^2 := by
+  obtain ⟨A,D,B,dn,co,BF,X,_⟩ := primitive_short_weierstrass_coordinates (s:=-7) (t:=-7) (x:=x) (y:=y)
+    (by norm_num; linear_combination h)
+  exact ⟨A,D,B,dn,co,by linear_combination BF,X⟩
+
+end BealLayers.SepticDescent
+
+/-! Primitive two-square layers with odd perfect-power norm are
+actual odd powers in the Gaussian integers. -/
+
+namespace BealLayers.GaussianPowers
+
+private def I : GaussianInt := ⟨0,1⟩
+
+private theorem unit_fourth {u : GaussianInt} (hu : IsUnit u) : u^4=1 := by
+  have hn := (Zsqrtd.norm_eq_one_iff' (by decide : (-1:ℤ)≤0) u).mpr hu
+  rcases u with ⟨r,s⟩
+  change r*r-(-1)*s*s=1 at hn
+  have ⟨rl,rh⟩ : -1 ≤ r ∧ r ≤ 1 := by constructor <;> nlinarith [sq_nonneg s]
+  have ⟨sl,sh⟩ : -1 ≤ s ∧ s ≤ 1 := by constructor <;> nlinarith [sq_nonneg r]
+  interval_cases r <;> interval_cases s <;> first | decide | norm_num at hn
+
+/-- For every odd exponent, both coordinates of the marked primitive
+point are the coordinates of one and the same Gaussian power. -/
+theorem extract_odd_power {a b c n : ℕ} (co : a.Coprime b) (oc : Odd c) (on : Odd n)
+    (eqn : a^2+b^2=c^n) : ∃ w : GaussianInt, w^n=(⟨(a:ℤ),(b:ℤ)⟩:GaussianInt) := by
+  let G : GaussianInt := ⟨a,b⟩
+  have su : G+star G=2*(a:GaussianInt) := by ext <;> simp [G] <;> ring
+  have df : (G-star G)*(-I)=2*(b:GaussianInt) := by ext <;> simp [G,I] <;> ring
+  have norm : G*star G=(c:GaussianInt)^n := by
+    rw [← Nat.cast_pow,← eqn]
+    ext <;> simp [G,pow_two] <;> ring
+  have cp : IsRelPrime G (star G) := by
+    intro d d1 d2
+    have da : d∣2*(a:GaussianInt) := su ▸ dvd_add d1 d2
+    have db : d∣2*(b:GaussianInt) := df ▸ dvd_mul_of_dvd_left (dvd_sub d1 d2) _
+    obtain ⟨U,V,bez⟩ : IsCoprime (a:GaussianInt) b := co.cast
+    have dd : d∣2 := by
+      convert dvd_add (dvd_mul_of_dvd_right da U) (dvd_mul_of_dvd_right db V) using 1
+      linear_combination -2*bez
+    have d3 : d∣(c:GaussianInt)^n := norm ▸ dvd_mul_of_dvd_left d1 _
+    have cpo : (2:ℕ).Coprime c := Nat.prime_two.coprime_iff_not_dvd.mpr oc.not_two_dvd_nat
+    exact (show IsCoprime (2:GaussianInt) ((c:GaussianInt)^n) from
+      (show IsCoprime (2:GaussianInt) c from cpo.cast).pow_right).isUnit_of_dvd' dd d3
+  letI := UniqueFactorizationMonoid.toGCDMonoid GaussianInt
+  obtain ⟨r,u,hu⟩ := exists_associated_pow_of_mul_eq_pow (gcd_isUnit_iff_isRelPrime.mpr cp) norm
+  obtain ⟨j,nj⟩ := on
+  have nn : n*n=4*(j^2+j)+1 := by rw [nj]; ring
+  refine ⟨r*(u:GaussianInt)^n,?_⟩
+  rw [mul_pow,←pow_mul,nn,pow_add,pow_mul,unit_fourth u.isUnit,one_pow,pow_one,one_mul,hu]
+
+end BealLayers.GaussianPowers
+
+namespace BealLayers.QuarticQuintic
+
+private def quinticFactor (s t : ℤ) := s^4-10*s^2*t^2+5*t^4
+
+private theorem factor_coprime {s t : ℤ} (co : IsCoprime s t) (s5 : ¬5∣s) : IsCoprime s (quinticFactor s t) := by
+  have c5 : IsCoprime s 5 := Int.isCoprime_iff_nat_coprime.mpr (Nat.Coprime.symm
+    ((by decide : Nat.Prime 5).coprime_iff_not_dvd.mpr (fun h => s5 (Int.natAbs_dvd_natAbs.mp h))))
+  have base : IsCoprime s (5*t^4) := c5.mul_right co.pow_right
+  rw [show quinticFactor s t=5*t^4+s*(s^3-10*s*t^2) by dsimp [quinticFactor]; ring]
+  exact base.add_mul_left_right _
+
+private theorem even_coeff_forces_five {s t y : ℤ} (co : IsCoprime s t) (so : Odd s) (te : Even t)
+    (eqn : y^2=t*quinticFactor t s) : 5∣t := by
+  by_contra no
+  have cop := factor_coprime co.symm no
+  obtain ⟨v,vv⟩ := Int.sq_of_isCoprime cop.symm (by simpa only [mul_comm] using eqn.symm)
+  obtain ⟨r,hr⟩ := so
+  obtain ⟨k,hk⟩ := even_iff_two_dvd.mp te
+  have loc : ∀ r k : ZMod 8, (2*k)^4-10*(2*k)^2*(2*r+1)^2+5*(2*r+1)^4=5 := by decide
+  have ex : ∀ v : ZMod 8, (5:ZMod 8)≠v^2 ∧ (5:ZMod 8)≠ -v^2 := by decide
+  rcases vv with vv|vv <;> dsimp [quinticFactor] at vv <;> rw [hr,hk] at vv <;>
+    have ht := congrArg (fun n : ℤ => (n:ZMod 8)) vv <;> push_cast at ht <;> rw [loc] at ht
+  · exact (ex v).1 ht
+  · exact (ex v).2 ht
+
+private theorem ordered_quintic_cover {x y s t : ℤ} (xn : x≠0) (yn : y≠0) (co : IsCoprime s t)
+    (so : Odd s) (te : Even t) (es : x^2=s*quinticFactor s t) (et : y^2=t*quinticFactor t s) :
+    ∃ m n v : ℤ, m≠0 ∧ n≠0 ∧ IsCoprime m n ∧ Odd m ∧ Even n ∧ 5∣n ∧
+      v^2=m^4-10*m^2*n^2+5*n^4 := by
+  have five := even_coeff_forces_five co so te et
+  have s5 : ¬5∣s := fun h => (by decide : ¬IsUnit (5:ℤ)) (co.isUnit_of_dvd' h five)
+  have cop := factor_coprime co s5
+  obtain ⟨v,vv⟩ := Int.sq_of_isCoprime cop.symm (by simpa only [mul_comm] using es.symm)
+  have s0 : s≠0 := by rintro rfl; simp_all
+  have t0 : t≠0 := by rintro rfl; simp_all
+  refine ⟨s,t,v,s0,t0,co,so,te,five,?_⟩
+  rcases vv with vv|vv
+  · exact vv.symm
+  · obtain ⟨r,hr⟩ := so
+    obtain ⟨k,hk⟩ := even_iff_two_dvd.mp te
+    dsimp [quinticFactor] at vv
+    rw [hr,hk] at vv
+    have ee := congrArg (fun n : ℤ => (n:ZMod 8)) vv
+    push_cast at ee
+    rw [(by decide : ∀ r k : ZMod 8, (2*r+1)^4-10*(2*r+1)^2*(2*k)^2+5*(2*k)^4=1)] at ee
+    exact False.elim ((by decide : ∀ z : ZMod 8, (1:ZMod 8)≠ -z^2) _ ee)
+
+theorem fifth_power_quartic_cover {a b c : ℕ} (ap : 0<a) (bp : 0<b) (co : a.Coprime b)
+    (eqn : a^4+b^4=c^5) : ∃ m n v : ℤ, m≠0 ∧ n≠0 ∧ IsCoprime m n ∧ Odd m ∧ Even n ∧ 5∣n ∧
+      v^2=m^4-10*m^2*n^2+5*n^4 := by
+  have oc : Odd c := by
+    apply Nat.not_even_iff_odd.mp
+    rintro ⟨k,hk⟩
+    have elim {a b : ℕ} (o : Odd a) (eq : a^4+b^4=c^5) : False := by
+      obtain ⟨u,hu⟩ := o
+      have zz := congrArg (fun n:ℕ => (n:ZMod 4)) eq
+      rw [hu,hk] at zz; push_cast at zz
+      exact (by decide : ∀ u b k : ZMod 4, (2*u+1)^4+b^4≠(k+k)^5) _ _ _ zz
+    have ae := (Nat.even_or_odd a).resolve_right (fun ao => elim ao eqn)
+    have be := (Nat.even_or_odd b).resolve_right (fun bo => elim bo ((add_comm ..).trans eqn))
+    exact (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<2) (even_iff_two_dvd.mp ae) (even_iff_two_dvd.mp be)) co
+  obtain ⟨w,hw⟩ := GaussianPowers.extract_odd_power (a:=a^2) (b:=b^2) (co.pow 2 2) oc
+    (by decide : Odd 5) (by simpa [←pow_mul] using eqn)
+  have wr := congrArg Zsqrtd.re hw
+  have wi := congrArg Zsqrtd.im hw
+  change (w^5).re=((a^2:ℕ):ℤ) at wr
+  change (w^5).im=((b^2:ℕ):ℤ) at wi
+  simp [pow_succ] at wr wi
+  have ar : (a:ℤ)^2=w.re*quinticFactor w.re w.im := by dsimp [quinticFactor]; linear_combination -wr
+  have br : (b:ℤ)^2=w.im*quinticFactor w.im w.re := by dsimp [quinticFactor]; linear_combination -wi
+  have ic : IsCoprime ((a:ℤ)^2) ((b:ℤ)^2) := co.isCoprime.pow_left.pow_right
+  rw [ar,br] at ic
+  have st := ic.of_mul_left_left.of_mul_right_left
+  have opposite : (Odd w.re ∧ Even w.im) ∨ (Odd w.im ∧ Even w.re) := by
+    rcases Int.even_or_odd w.re with er|rr <;> rcases Int.even_or_odd w.im with ei|ri
+    · exact False.elim ((by decide : ¬IsUnit (2:ℤ)) (st.isUnit_of_dvd' (even_iff_two_dvd.mp er) (even_iff_two_dvd.mp ei)))
+    · exact Or.inr ⟨ri,er⟩
+    · exact Or.inl ⟨rr,ei⟩
+    · obtain ⟨r,hr⟩ := rr
+      obtain ⟨s,hs⟩ := ri
+      have even_of {a : ℕ} {s t : ℤ} (u v : ℤ) (su : s=2*u+1) (tv : t=2*v+1)
+          (e : (a:ℤ)^2=s*quinticFactor s t) : 2∣a := by
+        have ee := congrArg (fun n:ℤ => (n:ZMod 2)) e
+        dsimp [quinticFactor] at ee
+        rw [su,tv] at ee; push_cast at ee
+        apply (ZMod.natCast_eq_zero_iff _ _).mp
+        exact (by decide : ∀ a u v : ZMod 2, a^2=(2*u+1)*((2*u+1)^4-10*(2*u+1)^2*(2*v+1)^2+5*(2*v+1)^4) → a=0) _ _ _ ee
+      exact False.elim ((Nat.not_coprime_of_dvd_of_dvd (by decide : 1<2)
+        (even_of r s hr hs ar) (even_of s r hs hr br)) co)
+  have a0 : (a:ℤ)≠0 := by exact_mod_cast ap.ne'
+  have b0 : (b:ℤ)≠0 := by exact_mod_cast bp.ne'
+  rcases opposite with ⟨so,te⟩|⟨so,te⟩
+  · exact ordered_quintic_cover a0 b0 st so te ar br
+  · exact ordered_quintic_cover b0 a0 st.symm so te br ar
+
+end BealLayers.QuarticQuintic
+
+namespace BealLayers.QuarticSeptic
+
+def septicFactor {R : Type*} [CommRing R] (s t : R) :=
+  s^6-21*s^4*t^2+35*s^2*t^4-7*t^6
+
+private theorem septic_coprime {s t : ℤ} (cop : IsCoprime s t) (s7 : ¬(7:ℤ)∣s) :
+    IsCoprime s (septicFactor s t) := by
+  have c7 : IsCoprime 7 s := (show Prime (7:ℤ) by norm_num).coprime_iff_not_dvd.mpr s7
+  have base := c7.symm.neg_right.mul_right (cop.pow_right (n:=6))
+  rw [show septicFactor s t=(-7)*t^6+s*(s^5-21*s^3*t^2+35*s*t^4) by dsimp [septicFactor]; ring]
+  exact base.add_mul_left_right _
+
+private theorem positive_square {s t v : ℤ} (cop : IsCoprime s t)
+    (sq : septicFactor s t=v^2 ∨ septicFactor s t= -v^2) : septicFactor s t=v^2 := by
+  rcases sq with yes|bad
+  · exact yes
+  exfalso
+  have red := congrArg (fun n:ℤ => (n:ZMod 16)) bad
+  dsimp [septicFactor] at red; push_cast at red
+  let f : ZMod 16 →+* ZMod 2 := ZMod.castHom (by decide : 2∣16) _
+  have local' : ∀ s t v : ZMod 16, septicFactor s t= -v^2 → f s=0 ∧ f t=0 := by decide +kernel
+  have pair := local' _ _ _ red
+  simp only [map_intCast] at pair
+  exact (by decide : ¬IsUnit (2:ℤ)) (cop.isUnit_of_dvd'
+    ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp pair.1) ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp pair.2))
+
+private theorem septic_parameter {s t a : ℤ} (t0 : t≠0) (co : IsCoprime s t) (s7 : ¬(7:ℤ)∣s)
+    (e : a^2=s*septicFactor s t ∨ a^2= (-s)*septicFactor s t) :
+    ∃ x y : ℚ, y^2=x^6-21*x^4+35*x^2-7 := by
+  have cp := septic_coprime co s7
+  have roots : ∃ v : ℤ, septicFactor s t=v^2 ∨ septicFactor s t= -v^2 := by
+    rcases e with e|e
+    · exact Int.sq_of_isCoprime cp.symm (by rw [mul_comm]; exact e.symm)
+    · exact Int.sq_of_isCoprime cp.neg_left.symm (by rw [mul_comm]; exact e.symm)
+  obtain ⟨v,vv⟩ := roots
+  have ev := positive_square co vv
+  have qeq : (s:ℚ)^6-21*(s:ℚ)^4*(t:ℚ)^2+35*(s:ℚ)^2*(t:ℚ)^4-7*(t:ℚ)^6=(v:ℚ)^2 := by
+    dsimp [septicFactor] at ev; exact_mod_cast ev
+  refine ⟨(s:ℚ)/t,(v:ℚ)/(t:ℚ)^3,?_⟩
+  have tn : (t:ℚ)≠0 := by exact_mod_cast t0
+  field_simp [tn]
+  linear_combination -qeq
+
+theorem seventh_power_sextic_cover {a b c : ℕ} (ap : 0<a) (bp : 0<b) (co : a.Coprime b)
+    (eqn : a^4+b^4=c^7) : ∃ x y : ℚ, y^2=x^6-21*x^4+35*x^2-7 := by
+  have oc : Odd c := by
+    apply Nat.not_even_iff_odd.mp
+    rintro ⟨k,hk⟩
+    have elim {a b : ℕ} (o : Odd a) (eq : a^4+b^4=c^7) : False := by
+      obtain ⟨u,hu⟩ := o
+      have zz := congrArg (fun n:ℕ => (n:ZMod 4)) eq
+      rw [hu,hk] at zz; push_cast at zz
+      exact (by decide : ∀ u b k : ZMod 4, (2*u+1)^4+b^4≠(k+k)^7) _ _ _ zz
+    have ae := (Nat.even_or_odd a).resolve_right (fun ao => elim ao eqn)
+    have be := (Nat.even_or_odd b).resolve_right (fun bo => elim bo ((add_comm ..).trans eqn))
+    exact (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<2) (even_iff_two_dvd.mp ae) (even_iff_two_dvd.mp be)) co
+  obtain ⟨w,hw⟩ := GaussianPowers.extract_odd_power (a:=a^2) (b:=b^2) (co.pow 2 2) oc
+    (by decide : Odd 7) (by simpa [←pow_mul] using eqn)
+  have wr := congrArg Zsqrtd.re hw
+  have wi := congrArg Zsqrtd.im hw
+  change (w^7).re=((a^2:ℕ):ℤ) at wr
+  change (w^7).im=((b^2:ℕ):ℤ) at wi
+  simp [pow_succ] at wr wi
+  have ar : (a:ℤ)^2=w.re*septicFactor w.re w.im := by dsimp [septicFactor]; linear_combination -wr
+  have br : (b:ℤ)^2=(-w.im)*septicFactor w.im w.re := by dsimp [septicFactor]; linear_combination -wi
+  have ic : IsCoprime ((a:ℤ)^2) ((b:ℤ)^2) := co.isCoprime.pow_left.pow_right
+  rw [ar,br] at ic
+  have cg : IsCoprime w.re w.im := by simpa using (ic.of_mul_left_left.of_mul_right_left).neg_right
+  have ar0 : w.re≠0 := by intro hh; rw [hh,zero_mul] at ar; exact pow_ne_zero 2 (by exact_mod_cast ap.ne') ar
+  have bi0 : w.im≠0 := by intro hh; rw [hh,neg_zero,zero_mul] at br; exact pow_ne_zero 2 (by exact_mod_cast bp.ne') br
+  by_cases sr : (7:ℤ)∣w.re
+  · have si : ¬(7:ℤ)∣w.im := fun h => (by decide : ¬IsUnit (7:ℤ)) (cg.isUnit_of_dvd' sr h)
+    exact septic_parameter ar0 cg.symm si (.inr br)
+  · exact septic_parameter bi0 cg sr (.inl ar)
+
+theorem seventh_power_elliptic_cover {a b c : ℕ} (ap : 0<a) (bp : 0<b) (co : a.Coprime b)
+    (eqn : a^4+b^4=c^7) : ∃ x y : ℚ, y^2=x^3-7*x-7 := by
+  obtain ⟨s,t,eq⟩ := seventh_power_sextic_cover ap bp co eqn
+  exact ⟨(s^2-7)/4,t/8,by linear_combination eq/64⟩
+
+end BealLayers.QuarticSeptic
+
+namespace BealLayers.SepticDescent
+
+/-- The only surviving square class in the real cubic order is the identity. -/
+theorem septic_integral_square {A D B : ℤ} (dn : D≠0) (co : IsCoprime A D)
+    (eqn : B^2=A^3-7*A*D^4-7*D^6) : ∃ w:O, w^2=(A:O)-(D:O)^2*theta := by
+  obtain ⟨w,h|h|h|h⟩ := septic_four_square_classes co eqn
+  · exact ⟨w,h.symm⟩
+  · exact False.elim (septic_real_square_class dn w h)
+  · exact False.elim ((septic_exclude_two_unit_classes co eqn w).1 h)
+  · exact False.elim ((septic_exclude_two_unit_classes co eqn w).2 h)
+
+/-- The elliptic curve y² = x³ − 7x − 7 has no affine rational points. -/
+theorem septic_elliptic_empty (x y:ℚ) : y^2≠x^3-7*x-7 := by
+  apply BealLayers.SepticHeight.no_points_of_halving _ x y
+  intro p q hp
+  obtain ⟨A,D,B,dn,co,eqn,rfl⟩ := septic_integral_coordinates hp
+  obtain ⟨w,hw⟩ := septic_integral_square dn co eqn
+  exact septic_rational_halving dn hw
+
+end BealLayers.SepticDescent
+
+namespace BealLayers.QuarticSeptic
+
+theorem primitive_fourth_sum_seventh {a b c : ℕ} (ap : 0<a) (bp : 0<b) (co : a.Coprime b) :
+    a^4+b^4≠c^7 := by
+  intro eqn
+  obtain ⟨x,y,h⟩ := seventh_power_elliptic_cover ap bp co eqn
+  exact BealLayers.SepticDescent.septic_elliptic_empty x y h
+
+theorem signed_fourth_sum_seventh {a b c : ℤ} (ap : a≠0) (bp : b≠0) (co : a.natAbs.Coprime b.natAbs) :
+    a^4+b^4≠c^7 := by
+  intro eqn
+  apply primitive_fourth_sum_seventh (c:=c.natAbs) (Int.natAbs_pos.mpr ap) (Int.natAbs_pos.mpr bp) co
+  have h := congrArg abs eqn
+  rw [abs_of_nonneg (by positivity),abs_pow] at h
+  exact_mod_cast (show (a.natAbs:ℤ)^4+(b.natAbs:ℤ)^4=(c.natAbs:ℤ)^7 by
+    simpa only [Int.natCast_natAbs,Even.pow_abs (show Even 4 by decide)] using h)
+
+end BealLayers.QuarticSeptic
+
+namespace BealLayers.QuarticSeptic
+
+theorem primitive_fourth_difference_no_seventh {a b c:ℕ} (bp:0<b) (cp:0<c)
+    (co:a.Coprime b) : b^4+c^7≠a^4 := by
+  intro h
+  have lt : b<a := by
+    by_contra! le
+    have := Nat.pow_le_pow_left le 4
+    have := pow_pos cp 7
+    omega
+  rcases Nat.even_or_odd c with ev|od
+  · obtain ⟨u,v,w,_,vp,_,_,cu,e⟩ := FourthPowerParameters.even_difference_parameters
+      (n:=7) (by decide) bp lt co ev h
+    exact PhiSeven.even_fourth_difference_terminal vp cu e
+  · obtain ⟨u,v,w,up,vp,_,uv,ne,e⟩ := FourthPowerParameters.odd_difference_parameters
+      (n:=7) (by decide) bp lt co od h
+    exact PhiSeven.odd_fourth_difference_terminal up vp uv ne e
+
+theorem signed_fourth_pair_seventh {x y z:ℤ} (hx:x≠0) (hy:y≠0) (hz:z≠0)
+    (co:x.natAbs.Coprime y.natAbs) : x^4+y^4≠z^7 ∧ x^4-y^4≠z^7 := by
+  refine ⟨signed_fourth_sum_seventh hx hy co,?_⟩
+  intro eqn
+  have fourth (k:ℤ) : (k.natAbs:ℤ)^4=k^4 := by
+    rw [Int.natCast_natAbs,show (4:ℕ)=2*2 from rfl,pow_mul,pow_mul,sq_abs]
+  rw [←fourth x,←fourth y] at eqn
+  have px:=Int.natAbs_pos.mpr hx
+  have py:=Int.natAbs_pos.mpr hy
+  have pz:=Int.natAbs_pos.mpr hz
+  have sign : z=(z.natAbs:ℤ) ∨ z= -(z.natAbs:ℤ) := by omega
+  rcases sign with h|h
+  · rw [h] at eqn
+    apply primitive_fourth_difference_no_seventh py pz co
+    exact_mod_cast (show (y.natAbs:ℤ)^4+(z.natAbs:ℤ)^7=(x.natAbs:ℤ)^4 by linear_combination -eqn)
+  · rw [h] at eqn
+    apply primitive_fourth_difference_no_seventh px pz co.symm
+    exact_mod_cast (show (x.natAbs:ℤ)^4+(z.natAbs:ℤ)^7=(y.natAbs:ℤ)^4 by linear_combination eqn)
+
+end BealLayers.QuarticSeptic
 
 namespace BealLayers.SepticKlein
 
@@ -2513,130 +2760,3 @@ theorem fermat_last_theorem_seven : FermatLastTheoremFor 7 := by
     (by exact_mod_cast an) (by exact_mod_cast bn) (by exact_mod_cast cn) (by exact_mod_cast h)
 
 end BealLayers.SepticKlein
-
-namespace BealLayers.FourthPowerParameters
-
-variable {n : ℕ}
-
-private theorem split_three {P Q R c : ℕ} (pq : P.Coprime Q) (pr : P.Coprime R)
-    (qr : Q.Coprime R) (eq : P*Q*R=c^n) :
-    ∃ u v w : ℕ, P=u^n ∧ Q=v^n ∧ R=w^n := by
-  have take {a b : ℕ} (co : a.Coprime b) (e : a*b=c^n) :
-      ∃ z : ℕ, a=z^n := exists_eq_pow_of_mul_eq_pow (Nat.isUnit_iff.mpr co.gcd_eq_one) e
-  obtain ⟨u,hu⟩ := take (pq.mul_right pr) (by simpa [mul_assoc] using eq)
-  obtain ⟨v,hv⟩ := take (pq.symm.mul_right qr) (by simpa only [←mul_assoc,mul_comm Q P] using eq)
-  obtain ⟨w,hw⟩ := take (pr.mul_left qr).symm ((mul_comm ..).trans eq)
-  exact ⟨u,v,w,hu,hv,hw⟩
-
-private theorem cop_square_sum {a b R n : ℕ} (co : a.Coprime b) (eq : a^2+b^2=n*R) :
-    a.Coprime R := by
-  by_contra hc
-  obtain ⟨p,pp,pa,pr⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
-  have pb : p∣b^2 := (Nat.dvd_add_iff_right (dvd_pow pa (by decide : (2:ℕ)≠0))).mpr
-    (eq ▸ dvd_mul_of_dvd_right pr n)
-  exact (Nat.not_coprime_of_dvd_of_dvd pp.one_lt pa (pp.dvd_of_dvd_pow pb)) co
-
-private theorem roots_coprime (np:0 < n) {a b : ℕ} (h : (a^n).Coprime (b^n)) : a.Coprime b := by
-  rwa [Nat.coprime_pow_left_iff np,Nat.coprime_pow_right_iff np] at h
-
-private theorem odd_factor_of_odd {a b : ℕ} (h : a∣b) (hb : Odd b) : Odd a :=
-  Nat.not_even_iff_odd.mp (fun bad => hb.not_two_dvd_nat ((even_iff_two_dvd.mp bad).trans h))
-
-theorem odd_difference_parameters (hn:3≤n) {a b c : ℕ} (bp : 0<b) (lt : b<a) (co : a.Coprime b)
-    (odd : Odd c) (eq : b^4+c^n=a^4) :
-    ∃ P Q R : ℕ, 0<P ∧ 0<Q ∧ 0<R ∧ P.Coprime Q ∧ P≠Q ∧ P^(n*2)+Q^(n*2)=2*R^n := by
-  let h := a-b
-  let k := a+b
-  let F := a^2+b^2
-  have bh : a=b+h := by dsimp [h]; omega
-  have hp : 0<h := Nat.sub_pos_of_lt lt
-  have kp : 0<k := by dsimp [k]; omega
-  have fp : 0<F := by dsimp [F]; positivity
-  have prod : h*k*F=c^n := by dsimp [k,F]; rw [bh] at eq ⊢; nlinarith only [eq]
-  have oh := odd_factor_of_odd (prod ▸ ((dvd_mul_right h k).trans (dvd_mul_right _ F))) (odd.pow (n:=n))
-  have hk : h.Coprime k := by
-    by_contra H
-    obtain ⟨p,pp,ph,pk⟩ := Nat.Prime.not_coprime_iff_dvd.mp H
-    have p2 : ¬p∣2 := by
-      intro v
-      have pe := (Nat.prime_dvd_prime_iff_eq pp Nat.prime_two).mp v
-      exact oh.not_two_dvd_nat (pe ▸ ph)
-    have rel : h+2*b=k := by dsimp [k]; omega
-    have pb := (pp.dvd_mul.mp ((Nat.dvd_add_iff_right ph).mpr (rel ▸ pk))).resolve_left p2
-    exact (Nat.not_coprime_of_dvd_of_dvd pp.one_lt (bh ▸ dvd_add pb ph) pb) co
-  have sq : h^2+k^2=2*F := by dsimp [k,F]; rw [bh]; ring
-  obtain ⟨P,Q,R,eP,eQ,eR⟩ := split_three hk (cop_square_sum hk sq)
-    (cop_square_sum hk.symm ((add_comm ..).trans sq)) prod
-  have pos {z w : ℕ} (hw : 0<w) (e : w=z^n) : 0<z := by
-    by_contra! nz; simp [Nat.eq_zero_of_le_zero nz,show n≠0 by omega] at e; omega
-  exact ⟨P,Q,R,pos hp eP,pos kp eQ,pos fp eR,
-    roots_coprime (n:=n) (by omega) (by rwa [←eP,←eQ]),fun hq => by rw [hq,←eQ] at eP; dsimp [k] at eP; omega,
-    by rw [eP,eQ,eR] at sq; simpa [←pow_mul] using sq⟩
-
-private theorem orient_even (hn:3≤n) {h k c : ℕ} (hp : 0<h) (kp : 0<k) (co : h.Coprime k)
-    (ho : Odd h) (ke : Even k) (eq : 8*(h*k*(h^2+k^2))=c^n) :
-    ∃ U V W : ℕ, 0<U ∧ 0<V ∧ 0<W ∧ U.Coprime V ∧ W.Coprime U ∧ W^n=U^(n*2)+(2^(n-3))^2*V^(n*2) := by
-  let f := h^2+k^2
-  have fo : Odd f := (ho.pow (n:=2)).add_even (ke.pow_of_ne_zero (by decide : (2:ℕ)≠0))
-  have cf := cop_square_sum co (R:=f) (n:=1) (by simp [f])
-  have kf := cop_square_sum co.symm (R:=f) (n:=1) (by simp [f,add_comm])
-  have eight {x : ℕ} (odd : Odd x) : (8:ℕ).Coprime x :=
-    (Nat.prime_two.coprime_iff_not_dvd.mpr odd.not_two_dvd_nat).pow_left 3
-  obtain ⟨U,T,W,eU,eT,eW⟩ := split_three (co.mul_right (eight ho).symm) cf (kf.mul_left (eight fo))
-    (show h*(k*8)*f=c^n by dsimp [f]; convert eq using 1; ring)
-  have te := Nat.prime_two.dvd_of_dvd_pow (show 2∣T^n by rw [←eT]; exact dvd_mul_of_dvd_right (by decide : 2∣8) _)
-  obtain ⟨V,hV⟩ := te
-  have e8 : (2:ℕ)^n=8*2^(n-3) := by
-    conv_lhs => rw [show n=3+(n-3) by omega,pow_add]
-    norm_num
-  have ek : k=2^(n-3)*V^n := by
-    rw [hV,mul_pow,e8] at eT
-    nlinarith only [eT]
-  have uv : U.Coprime V := by
-    have cv := (co.coprime_dvd_right (show V^n∣k from ek ▸ dvd_mul_left _ _))
-    exact roots_coprime (n:=n) (by omega) (eU ▸ cv)
-  have wu : W.Coprime U := roots_coprime (n:=n) (by omega) (by rw [←eW,←eU]; exact cf.symm)
-  have wf : W^n=U^(n*2)+(2^(n-3))^2*V^(n*2) := by rw [←eW]; dsimp [f]; rw [eU,ek]; simp only [pow_mul,mul_pow]
-  refine ⟨U,V,W,?_,?_,?_,uv,wu,wf⟩
-  · by_contra! z; simp [Nat.eq_zero_of_le_zero z,show n≠0 by omega] at eU; omega
-  · by_contra! z; simp [Nat.eq_zero_of_le_zero z,show n≠0 by omega] at ek; omega
-  · have positive : 0<f := by dsimp [f]; positivity
-    by_contra! z; simp [Nat.eq_zero_of_le_zero z,show n≠0 by omega] at eW; omega
-
-theorem even_difference_parameters (hn:3≤n) {a b c : ℕ} (bp : 0<b) (lt : b<a) (co : a.Coprime b)
-    (even : Even c) (eq : b^4+c^n=a^4) :
-    ∃ U V W : ℕ, 0<U ∧ 0<V ∧ 0<W ∧ U.Coprime V ∧ W.Coprime U ∧ W^n=U^(n*2)+(2^(n-3))^2*V^(n*2) := by
-  have pair : Odd a ∧ Odd b := by
-    have e := congrArg (fun z:ℕ => (z:ZMod 2)) eq
-    push_cast at e
-    have c0 := (ZMod.natCast_eq_zero_iff c 2).mpr (even_iff_two_dvd.mp even)
-    have same : (a:ZMod 2)=(b:ZMod 2) := (by decide : ∀ a b c:ZMod 2, c=0 → b^4+c^3=a^4 → a=b) _ _ _ c0 (by simpa [c0,show n≠0 by omega] using e)
-    have n2 : ¬2∣a := by
-      intro h
-      exact (Nat.not_coprime_of_dvd_of_dvd (by decide : 1<2) h ((ZMod.natCast_eq_zero_iff b 2).mp
-        (same.symm.trans ((ZMod.natCast_eq_zero_iff a 2).mpr h)))) co
-    refine ⟨Nat.not_even_iff_odd.mp (fun e => n2 (even_iff_two_dvd.mp e)),Nat.not_even_iff_odd.mp ?_⟩
-    intro eb
-    exact n2 ((ZMod.natCast_eq_zero_iff a 2).mp
-      (same.trans ((ZMod.natCast_eq_zero_iff b 2).mpr (even_iff_two_dvd.mp eb))))
-  obtain ⟨⟨A,hA⟩,⟨B,hB⟩⟩ := pair
-  let h := (a-b)/2
-  let k := (a+b)/2
-  have bh : b+h=k := by dsimp [h,k]; omega
-  have ak : a=h+k := by dsimp [h,k]; omega
-  have hp : 0<h := by dsimp [h]; omega
-  have kp : 0<k := by omega
-  have cp : h.Coprime k := by
-    by_contra H
-    obtain ⟨p,pp,p1,p2⟩ := Nat.Prime.not_coprime_iff_dvd.mp H
-    have pb := (Nat.dvd_add_left p1).mp (bh ▸ p2)
-    exact (Nat.not_coprime_of_dvd_of_dvd pp.one_lt (ak ▸ dvd_add p1 p2) pb) co
-  have prod : 8*(h*k*(h^2+k^2))=c^n := by
-    rw [ak,←bh] at eq
-    rw [←bh]; nlinarith only [eq]
-  rcases Nat.even_or_odd h with he|ho
-  · apply orient_even hn kp hp cp.symm (Nat.not_even_iff_odd.mp (by rintro ⟨u,hu⟩; obtain ⟨v,hv⟩ := he; omega)) he
-    convert prod using 1; ring
-  · exact orient_even hn hp kp cp ho (Nat.not_odd_iff_even.mp (by rintro ⟨u,hu⟩; obtain ⟨v,hv⟩ := ho; omega)) prod
-
-end BealLayers.FourthPowerParameters

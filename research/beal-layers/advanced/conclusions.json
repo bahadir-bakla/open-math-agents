@@ -137,7 +137,9 @@
     "BealLayers.QuinticCubes.signed_cubic_quintic_mass",
     "BealLayers.QuinticCubes.signed_cubic_quintic_three_primes",
     "BealLayers.QuinticCubes.first_norm_character_is_attained",
-    "BealLayers.QuinticCubes.signed_cubic_quintic_conductor_bound"
+    "BealLayers.QuinticCubes.signed_cubic_quintic_conductor_bound",
+    "BealLayers.QuinticCubes.regular_cyclotomic_linear_fifth",
+    "BealLayers.FifteenthCyclotomic.fifteen_pid"
   ],
   "BealCubicOrders": [
     "BealLayers.QuinticCubes.signed_cubic_weighted_exponent_bound",
@@ -168,7 +170,11 @@
     "BealLayers.Tangent.radial_line",
     "BealLayers.Tangent.integral_tangent_basis",
     "BealLayers.PolynomialMotion.scale_degree_cost",
-    "BealLayers.PolynomialMotion.scale_degree_growth"
+    "BealLayers.PolynomialMotion.scale_degree_growth",
+    "BealLayers.Tangent.primitive_transverse_quantization",
+    "BealLayers.PadicMotion.lift_power_layer",
+    "BealLayers.PadicMotion.local_output_at_marked_prime",
+    "BealLayers.PadicMotion.finite_prime_sets_admit_layers"
   ],
   "BealCommonOrders": [
     "BealLayers.CommonOrders.chord_factorization",
@@ -183,7 +189,13 @@
     "BealLayers.GaussianPowers.conic_exponent_bound",
     "BealLayers.GaussianPowers.gaussian_conic_eligible_orders",
     "BealLayers.GaussianPowers.gaussian_conic_composite_count",
-    "BealLayers.GaussianPowers.gaussian_conic_two_prime_orders"
+    "BealLayers.GaussianPowers.gaussian_conic_two_prime_orders",
+    "BealLayers.GaussianPowers.gaussian_conic_every_divisor",
+    "BealLayers.GaussianPowers.gaussian_conic_divisor_count",
+    "BealLayers.GaussianPowers.gaussian_conic_projective_layers",
+    "BealLayers.GaussianPowers.gaussian_eigenvectors",
+    "BealLayers.GaussianPowers.gaussian_eigenbasis_det",
+    "BealLayers.GaussianPowers.powered_legs_every_divisor"
   ],
   "BealSeptic": [
     "BealLayers.SepticDescent.septic_integral_square",
@@ -198,6 +210,11 @@
     "BealLayers.SepticKlein.fermat_seven_signed",
     "BealLayers.SepticKlein.fermat_last_theorem_seven",
     "BealLayers.FourthPowerParameters.odd_difference_parameters",
-    "BealLayers.FourthPowerParameters.even_difference_parameters"
+    "BealLayers.FourthPowerParameters.even_difference_parameters",
+    "BealLayers.QuarticSeptic.primitive_fourth_difference_no_seventh",
+    "BealLayers.QuarticSeptic.signed_fourth_pair_seventh",
+    "BealLayers.PhiSeven.even_fourth_difference_terminal",
+    "BealLayers.PhiSeven.odd_fourth_difference_terminal",
+    "BealLayers.PhiSeven.ramified_seventh_square_twopower"
   ]
 }

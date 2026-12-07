@@ -4065,3 +4065,132 @@ theorem ramified_fifth_pair_even_output {x y z : ℤ} {r : ℕ} (cp : IsCoprime 
   exact (pow_ne_zero r nz) z0
 
 end BealLayers.PhiFive
+
+namespace BealLayers.FifteenthCyclotomic
+
+open NumberField IsCyclotomicExtension.Rat
+open scoped NumberField Real
+
+/-- The fifth cyclotomic extension of the Eisenstein field has trivial
+ideal class group. All residue fields at the Minkowski bound are too
+large to contribute a prime ideal. -/
+theorem fifteen_pid (K:Type*) [Field K] [NumberField K] [IsCyclotomicExtension {15} ℚ K] :
+    IsPrincipalIdealRing (𝓞 K) := by
+  have pf:(15:ℕ).primeFactors={3,5} := by
+    rw [show 15=3*5 by decide,Nat.primeFactors_mul (by decide) (by decide),
+      Nat.prime_three.primeFactors,Nat.prime_five.primeFactors];decide
+  have disc:NumberField.discr K=1265625 := (discr 15 K).trans (by
+    norm_num [pf,show Nat.totient 15=8 by decide])
+  have rk:Module.finrank ℚ K=8 := (IsCyclotomicExtension.finrank (n:=15) K
+    (Polynomial.cyclotomic.irreducible_rat (by decide))).trans (by decide)
+  have places:InfinitePlace.nrComplexPlaces K=4 := (nrComplexPlaces_eq_totient_div_two 15 K).trans (by decide)
+  have bound:⌊(4/Real.pi)^InfinitePlace.nrComplexPlaces K*
+      (((Module.finrank ℚ K).factorial:ℝ)/(Module.finrank ℚ K)^(Module.finrank ℚ K)*
+      Real.sqrt |(NumberField.discr K:ℝ)|)⌋₊<9 := by
+    apply (Nat.floor_lt' (by decide)).mpr
+    rw [rk,places,disc]
+    have sq : Real.sqrt 1265625=1125 := by rw [←show (1125:ℝ)^2=1265625 by norm_num,Real.sqrt_sq (by norm_num)]
+    norm_num only [Nat.cast_ofNat,Int.cast_ofNat,abs_of_nonneg (by norm_num : (0:ℝ)≤1265625),sq,show Nat.factorial 8=40320 by decide]
+    calc (4/Real.pi)^4*(354375/131072) ≤ (4/(3:ℝ))^4*(354375/131072) := by gcongr;exact Real.pi_gt_three.le
+         _ < 9 := by norm_num
+  apply RingOfIntegers.isPrincipalIdealRing_of_isPrincipal_of_pow_le_of_mem_primesOver_of_mem_Icc
+  intro p pm pp P hP hsmall
+  have p8:p≤8 := by have:=Finset.mem_Icc.mp pm;omega
+  have nor:p^P.inertiaDeg ℤ<9 := hsmall.trans_lt bound
+  let := (⟨pp⟩:Fact p.Prime)
+  have : P.IsPrime:=hP.1
+  have : P.LiesOver (Ideal.span {(p:ℤ)}) := hP.2
+  have plist:p=2 ∨ p=3 ∨ p=5 ∨ p=7 := (by decide : ∀i:Fin 9,i.val.Prime → i.val=2 ∨ i.val=3 ∨ i.val=5 ∨ i.val=7) ⟨p,by omega⟩ pp
+  let := (⟨Nat.prime_two⟩:Fact (Nat.Prime 2))
+  exfalso
+  rcases plist with rfl|rfl|rfl|rfl
+  · rw [inertiaDeg_eq_of_not_dvd (m:=15) 2 K P (by decide)] at nor
+    norm_num only [Nat.cast_ofNat] at nor
+    rw [show orderOf (2:ZMod 15)=4 from orderOf_eq_prime_pow (n:=1) (p:=2) (by decide) (by decide)] at nor
+    norm_num at nor
+  · rw [inertiaDeg_eq 15 (p:=3) (m:=5) (k:=0) K P (by decide) (by decide)] at nor
+    norm_num only [Nat.cast_ofNat] at nor
+    rw [show orderOf (3:ZMod 5)=4 from orderOf_eq_prime_pow (n:=1) (p:=2) (by decide) (by decide)] at nor
+    norm_num at nor
+  · rw [inertiaDeg_eq 15 (p:=5) (m:=3) (k:=0) K P (by decide) (by decide)] at nor
+    norm_num only [Nat.cast_ofNat] at nor
+    rw [show orderOf (5:ZMod 3)=2 from orderOf_eq_prime (p:=2) (by decide) (by decide)] at nor
+    norm_num at nor
+  · rw [inertiaDeg_eq_of_not_dvd (m:=15) 7 K P (by decide)] at nor
+    norm_num only [Nat.cast_ofNat] at nor
+    rw [show orderOf (7:ZMod 15)=4 from orderOf_eq_prime_pow (n:=1) (p:=2) (by decide) (by decide)] at nor
+    norm_num at nor
+
+end BealLayers.FifteenthCyclotomic
+
+namespace BealLayers.QuinticCubes
+open NumberField
+open scoped NumberField
+
+variable (K:Type*) [Field K] [NumberField K] [IsCyclotomicExtension {15} ℚ K]
+
+noncomputable def fifteenth_root : 𝓞 K := (IsCyclotomicExtension.zeta_spec 15 ℚ K).toInteger
+
+theorem fifteenth_root_spec : IsPrimitiveRoot (fifteenth_root K) 15 :=
+  (IsCyclotomicExtension.zeta_spec 15 ℚ K).toInteger_isPrimitiveRoot
+
+/-- The Eisenstein coordinates in the compositum with the fifth roots of unity. -/
+noncomputable def eisenstein_in_fifteenth : E→ₐ[ℤ] 𝓞 K :=
+  QuadraticAlgebra.lift ⟨(fifteenth_root K)^5,by
+    let b:𝓞 K:=(fifteenth_root K)^5
+    have b3:IsPrimitiveRoot b 3 := (fifteenth_root_spec K).pow (by decide) (by decide : 15=5*3)
+    have h : b^2+b+1=0 := by
+      apply (mul_eq_zero.mp ?_).resolve_left (sub_ne_zero.mpr (b3.ne_one (by decide)))
+      linear_combination b3.pow_eq_one
+    change b*b=(-1:ℤ) • (1:𝓞 K)+(-1:ℤ) • b
+    simp only [neg_smul,one_smul]
+    linear_combination h⟩
+
+/-- Every cyclotomic linear factor is a unit times a fifth power in
+the full ring of integers of the fifteenth cyclotomic field. -/
+theorem regular_cyclotomic_linear_fifth {x y:ℤ} {b:ℕ} (L:SignedPowerLayer x y b 5)
+    {η:𝓞 K} (e5:η^5=1) : ∃w:𝓞 K,∃e:(𝓞 K)ˣ,
+    eisenstein_in_fifteenth K L.z-η*(L.u:𝓞 K)=(e:𝓞 K)*w^5 := by
+  let := BealLayers.FifteenthCyclotomic.fifteen_pid K
+  let := UniqueFactorizationMonoid.toGCDMonoid (𝓞 K)
+  let f:=eisenstein_in_fifteenth K
+  let X:=f L.z
+  let Y:=f (star L.z)
+  let U:𝓞 K:=L.u
+  let A:=X-η*U
+  let B:=X^4+X^3*(η*U)+X^2*(η*U)^2+X*(η*U)^3+(η*U)^4
+  have xy:X*Y=(L.v:𝓞 K) := by
+    dsimp only [X,Y];rw [←map_mul,←QuadraticAlgebra.algebraMap_norm_eq_mul_star,L.norm,map_natCast,map_natCast]
+  have ez : L.z^5+(star L.z)^5=(L.u:E)^5 := by
+    have h (w:E) : w+star w=algebraMap ℤ E (tr w) := by
+      obtain ⟨c,d⟩:=w
+      ext
+      · change c+(c+(-1)*d)=2*c-d;ring
+      · change d+-d=0;ring
+    rw [←star_pow,h,L.power_trace,map_pow,map_natCast]
+  have sum:X^5+Y^5=U^5 := by simpa only [map_add,map_pow,map_natCast,X,Y,U] using congrArg f ez
+  have eq:A*B=(-Y)^5 := by
+    dsimp only [A,B];rw [(by decide : Odd 5).neg_pow]
+    linear_combination sum-U^5*e5
+  have v5 : ¬5∣L.v := fun d => (by decide : ¬3∣5-1) (L.split 5 Nat.prime_five d)
+  have cop:IsRelPrime A B := by
+    intro d da db
+    have dY : d∣Y^5 := by
+      have h := eq ▸ dvd_mul_of_dvd_left da B
+      simpa only [(by decide : Odd 5).neg_pow,dvd_neg] using h
+    have dV : d∣(L.v:𝓞 K)^5 := by rw [←xy,mul_pow];exact dvd_mul_of_dvd_right dY _
+    have d1 : d∣5*(η*U)^4 := by
+      have h : 5*(η*U)^4=B-A*(X^3+2*X^2*(η*U)+3*X*(η*U)^2+4*(η*U)^3) := by dsimp only [A,B];ring
+      rw [h];exact dvd_sub db (dvd_mul_of_dvd_left da _)
+    have dU : d∣5*U^4 := by
+      have k : 5*(η*U)^4*η=5*U^4 := by linear_combination 5*U^4*e5
+      exact k ▸ dvd_mul_of_dvd_left d1 η
+    have cc : IsCoprime (5*U^4) ((L.v:𝓞 K)^5) := by
+      have n := ((Nat.prime_five.coprime_iff_not_dvd.mpr v5).mul_left (L.cop.pow_left 4)).pow_right 5
+      have ccZ : IsCoprime (5*(L.u:ℤ)^4) ((L.v:ℤ)^5) := Int.isCoprime_iff_nat_coprime.mpr (by simpa [Int.natAbs_mul,Int.natAbs_pow] using n)
+      simpa only [U,map_mul,map_ofNat,map_pow,map_natCast] using ccZ.map (Int.castRingHom (𝓞 K))
+    exact cc.isRelPrime dU dV
+  obtain ⟨w,e,h⟩:=exists_associated_pow_of_mul_eq_pow (gcd_isUnit_iff_isRelPrime.mpr cop) eq
+  exact ⟨w,e,h.symm.trans (mul_comm ..)⟩
+
+end BealLayers.QuinticCubes

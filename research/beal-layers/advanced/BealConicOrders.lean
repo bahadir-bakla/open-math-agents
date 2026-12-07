@@ -1203,3 +1203,384 @@ theorem gaussian_conic_two_prime_orders {a b c n : ℕ} (ap : 0<a) (bp : 0<b)
   simpa only [signedModulus,if_pos od] using layers d e
 
 end BealLayers.GaussianPowers
+
+
+namespace BealLayers.GaussianPowers
+
+private theorem small_prime_lower {d p : ℕ} (odd : Odd d) (hp : p∈d.primeFactors) : 3≤p := by
+  have h := (Nat.prime_of_mem_primeFactors hp).two_le
+  have ne : p≠2 := fun t => odd.not_two_dvd_nat (t ▸ Nat.dvd_of_mem_primeFactors hp)
+  omega
+
+private theorem reciprocal_bound (S U : Finset ℕ) (L : ℕ) (l0 : 0<L)
+    (size : S.card≤U.card) (outside : ∀p∈S, p∉U → L≤p)
+    (ins : ∀p∈U, 0<p ∧ p≤L) :
+    (∑ p∈S, (1:ℚ)/p)≤∑ p∈U, (1:ℚ)/p := by
+  let f (p:ℕ) := max 0 ((1:ℚ)/p-1/L)
+  have zl (p:ℕ) (hp:p∈S) (hn:p∉U) : f p=0 := by
+    have low := outside p hp hn
+    have cmp : (1:ℚ)/p≤1/L := by
+      apply one_div_le_one_div_of_le (by exact_mod_cast l0)
+      exact_mod_cast low
+    exact max_eq_left (sub_nonpos.mpr cmp)
+  have zi (p:ℕ) (hp:p∈U) : f p=(1:ℚ)/p-1/L := by
+    obtain ⟨p0,pL⟩ := ins p hp
+    apply max_eq_right
+    apply sub_nonneg.mpr
+    exact one_div_le_one_div_of_le (by exact_mod_cast p0) (by exact_mod_cast pL)
+  have cut : ∑ p∈S, f p = ∑ p∈S∩U, f p := by
+    symm
+    apply Finset.sum_subset Finset.inter_subset_left
+    intro p hp hbad
+    exact zl p hp (fun hU => hbad (Finset.mem_inter.mpr ⟨hp,hU⟩))
+  have fs : (∑ p∈S,f p)≤∑p∈U,f p := by
+    rw [cut]
+    exact Finset.sum_le_sum_of_subset_of_nonneg Finset.inter_subset_right (fun p _ _ => le_max_left ..)
+  have sizes : (S.card:ℚ)*(1/L)≤(U.card:ℚ)*(1/L) := by gcongr
+  calc (∑ p∈S,(1:ℚ)/p) ≤ ∑ p∈S, (1/(L:ℚ)+f p) := by
+          apply Finset.sum_le_sum
+          intro p _
+          have h := le_max_right 0 ((1:ℚ)/p-1/L)
+          dsimp [f]; linarith
+       _ = (S.card:ℚ)*(1/L)+∑ p∈S,f p := by simp [Finset.sum_add_distrib]
+       _ ≤ (U.card:ℚ)*(1/L)+∑ p∈U,f p := add_le_add sizes fs
+       _ = ∑ p∈U, ((1/(L:ℚ))+f p) := by simp [Finset.sum_add_distrib]
+       _ = _ := by apply Finset.sum_congr rfl; intro p hp; rw [zi p hp]; ring
+
+private theorem sum_divisor_frac {d B : ℕ} (d0 : 0<d)
+    (frac : (∑ p∈d.primeFactors,(1:ℚ)/p)≤((B:ℚ)-1)/B) (B0 : 0<B) :
+    B*(∑ p∈d.primeFactors,d/p) +d≤B*d := by
+  have ex : ((∑ p∈d.primeFactors,d/p:ℕ):ℚ)=(d:ℚ)*(∑ p∈d.primeFactors, (1:ℚ)/p) := by
+    rw [Nat.cast_sum,Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro p hp
+    rw [Nat.cast_div (Nat.dvd_of_mem_primeFactors hp) (by exact_mod_cast (Nat.pos_of_mem_primeFactors hp).ne')]
+    ring
+  have bq : (0:ℚ)<B := by exact_mod_cast B0
+  have dq : (0:ℚ)<d := by exact_mod_cast d0
+  have h := (le_div_iff₀ bq).mp frac
+  have h' := mul_le_mul_of_nonneg_left h dq.le
+  exact_mod_cast (show (B:ℚ)*(∑ p∈d.primeFactors,d/p:ℕ)+d≤B*d by rw [ex]; linarith)
+
+private theorem threshold_cost {d B c k₀ : ℕ} (c3 : 3≤c) (B0 : 0<B) (k1 : 1≤k₀)
+    (seed : 2*(B*(k₀+1))^2<3^k₀) (big : B*k₀≤d) (d0 : 0<d)
+    (slack : B*(∑ p∈d.primeFactors,d/p)+d≤B*d) : compositeCost d c<c^d := by
+  let s := ∑p∈d.primeFactors,d/p
+  change B*s+d≤B*d at slack
+  have sld : s≤d := by
+    by_contra! h
+    have := Nat.mul_lt_mul_of_pos_left h B0
+    omega
+  have diff : d≤B*(d-s) := by rw [Nat.mul_sub]; omega
+  have kbig : k₀≤d/B := (Nat.le_div_iff_mul_le B0).mpr (by simpa [mul_comm] using big)
+  have gap : d/B≤d-s := by
+    have h := Nat.div_le_div_right (c:=B) diff
+    simpa only [Nat.mul_div_cancel_left _ B0] using h
+  have ampl (k : ℕ) (lo:k₀≤k) : 2*(B*(k+1))^2<3^k := by
+    induction k, lo using Nat.le_induction with
+    | base => exact seed
+    | succ k hk ih =>
+      have m : (k+2)^2≤3*(k+1)^2 := by nlinarith only [hk,k1,Nat.zero_le (k^2)]
+      have h := Nat.mul_le_mul_left (2*B^2) m
+      have t := Nat.mul_lt_mul_of_pos_left ih (by decide : 0<3)
+      rw [pow_succ (3:ℕ) k]
+      nlinarith only [h,t]
+  have small : d<B*(d/B+1) := by
+    have e := Nat.mod_add_div d B
+    have l := Nat.mod_lt d B0
+    rw [Nat.mul_add,Nat.mul_one]; omega
+  have dc : 2*d^2 < c^(d-s) := calc
+    _ ≤ 2*(B*(d/B+1))^2 := Nat.mul_le_mul_left _ (Nat.pow_le_pow_left small.le _)
+    _ < 3^(d/B) := ampl _ kbig
+    _ ≤ c^(d/B) := Nat.pow_le_pow_left c3 _
+    _ ≤ c^(d-s) := Nat.pow_le_pow_right (by omega) gap
+  have rad := Nat.le_of_dvd d0 (Nat.prod_primeFactors_dvd d)
+  dsimp only [compositeCost]
+  change 2*_^2*c^s<c^d
+  calc _ ≤ 2*d^2*c^s := Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left rad 2))
+       _ < c^(d-s)*c^s := Nat.mul_lt_mul_of_pos_right dc (Nat.pow_pos (by omega))
+       _ = c^d := by rw [←pow_add,Nat.sub_add_cancel sld]
+
+private theorem norm_lower_support {d:ℕ} (d0:0<d) (od:Odd d) (ne:d.primeFactors.Nonempty) :
+    3*5^(d.primeFactors.card-1)≤d := by
+  let P := d.primeFactors
+  let m := P.min' ne
+  have mm : m∈P := Finset.min'_mem _ _
+  have m3 := small_prime_lower od mm
+  have prod : 5^((P.erase m).card) ≤ ∏p∈P.erase m,p := by
+    rw [←Finset.prod_const]
+    apply Finset.prod_le_prod'
+    intro p hp
+    obtain ⟨nm,pm⟩ := Finset.mem_erase.mp hp
+    have mp := Finset.min'_le _ _ pm
+    change m≤p at mp
+    have pp := Nat.prime_of_mem_primeFactors pm
+    by_contra! h
+    have e : p=4 := by omega
+    norm_num [e] at pp
+  rw [Finset.card_erase_of_mem mm] at prod
+  calc _ ≤ m*(∏p∈P.erase m,p) := Nat.mul_le_mul m3 prod
+       _ = ∏p∈P,p := by rw [mul_comm,Finset.prod_erase_mul _ _ mm]
+       _ ≤ _ := Nat.le_of_dvd d0 (Nat.prod_primeFactors_dvd d)
+
+
+private def U3 : Finset ℕ := {3,5,7}
+private def U7 : Finset ℕ := {3,5,7,11,13,17,19}
+private def U8 : Finset ℕ := {3,5,7,11,13,17,19,23}
+
+private theorem cutoff_budget {d : ℕ} (od : Odd d) (d0 : 0<d) (t : Fin 3)
+    (cap : d.primeFactors.card≤![3,7,8] t) :
+    (![4,23,1000] t)*(∑p∈d.primeFactors,d/p)+d≤(![4,23,1000] t)*d := by
+  let U : Finset ℕ := ![U3,U7,U8] t
+  let L : ℕ := ![8,20,24] t
+  let B : ℕ := ![4,23,1000] t
+  have sz : U.card=![3,7,8] t := by fin_cases t <;> decide
+  have al (p : ℕ) (hp:p∈d.primeFactors) (out:p∉U) : L≤p := by
+    have pp := Nat.prime_of_mem_primeFactors hp
+    have p3 := small_prime_lower od hp
+    by_contra! h
+    fin_cases t <;> first
+      | change p<8 at h; change p∉U3 at out
+      | change p<20 at h; change p∉U7 at out
+      | change p<24 at h; change p∉U8 at out
+    all_goals interval_cases p <;> first | contradiction | norm_num [U3,U7,U8] at pp | norm_num [U3,U7,U8] at out
+  have ins (p : ℕ) (hp:p∈U) : 0<p ∧ p≤L := by
+    fin_cases t <;> simp_all [U,L,U3,U7,U8] <;> omega
+  have l0 : 0<L := by fin_cases t <;> decide
+  have b0 : 0<B := by fin_cases t <;> decide
+  have upper : (∑ p∈U,(1:ℚ)/p)≤((B:ℚ)-1)/B := by fin_cases t <;> norm_num [U,B,U3,U7,U8,Finset.sum_insert]
+  exact sum_divisor_frac d0 ((reciprocal_bound _ _ L l0 (by rwa [sz]) al ins).trans upper) b0
+
+/-- At every odd index supported on between three and eight primes, the
+Archimedean bound alone guarantees a primitive prime divisor. -/
+theorem three_to_eight_prime_cost {d c : ℕ} (od : Odd d) (d0 : 0<d) (c3 : 3≤c)
+    (lo : 3≤d.primeFactors.card) (hi : d.primeFactors.card≤8) : compositeCost d c<c^d := by
+  have support := norm_lower_support d0 od (Finset.card_pos.mp (by omega))
+  by_cases three : d.primeFactors.card≤3
+  · have E : d.primeFactors.card=3 := by omega
+    rw [E] at support
+    exact threshold_cost (B:=4) (k₀:=10) c3 (by decide) (by decide) (by decide) (by norm_num at support; omega) d0
+      (cutoff_budget od d0 0 three)
+  by_cases seven : d.primeFactors.card≤7
+  · have pow := Nat.pow_le_pow_right (n:=5) (by decide) (show 3≤d.primeFactors.card-1 by omega)
+    exact threshold_cost (B:=23) (k₀:=16) c3 (by decide) (by decide) (by decide) (by linarith) d0
+      (cutoff_budget od d0 1 seven)
+  · have E : d.primeFactors.card=8 := by omega
+    rw [E] at support
+    exact threshold_cost (B:=1000) (k₀:=25) c3 (by decide) (by decide) (by decide) (by norm_num at support; omega) d0
+      (cutoff_budget od d0 2 hi)
+
+end BealLayers.GaussianPowers
+
+
+namespace BealLayers.GaussianPowers
+
+theorem odd_eight_divisor_eligible {d n c:ℕ} (d1:1<d) (n0:0<n) (dn:d∣n) (od:Odd d)
+    (c3:3≤c) (hi:d.primeFactors.card≤8) : d∈eligibleDivisors n c := by
+  apply Finset.mem_filter.mpr
+  refine ⟨Nat.mem_divisors.mpr ⟨dn,n0.ne'⟩,?_⟩
+  have pm (p:ℕ) (h:p∈d.primeFactors) : 3≤p := by
+    have h2 := (Nat.prime_of_mem_primeFactors h).two_le
+    have ne : p≠2 := fun v => od.not_two_dvd_nat (v ▸ Nat.dvd_of_mem_primeFactors h)
+    omega
+  by_cases one : d.primeFactors.card=1
+  · left; exact isPrimePow_iff_card_primeFactors_eq_one.mpr one
+  have cardpos : 0<d.primeFactors.card := Finset.card_pos.mpr
+    ⟨d.minFac,d.minFac_prime (by omega) |>.mem_primeFactors d.minFac_dvd (by omega)⟩
+  right
+  refine ⟨d1,od,?_⟩
+  by_cases two : d.primeFactors.card=2
+  · obtain ⟨p,q,pq,hpq⟩ := Finset.card_eq_two.mp two
+    have mp : p∈d.primeFactors := by simp [hpq]
+    have mq : q∈d.primeFactors := by simp [hpq]
+    obtain h|h := lt_or_gt_of_ne pq
+    · exact two_prime_composite_cost (by omega) c3 (Nat.prime_of_mem_primeFactors mp)
+        (Nat.prime_of_mem_primeFactors mq) (pm p mp) h hpq
+    · exact two_prime_composite_cost (by omega) c3 (Nat.prime_of_mem_primeFactors mq)
+        (Nat.prime_of_mem_primeFactors mp) (pm q mq) h (by simpa only [Finset.pair_comm q p] using hpq)
+  · exact three_to_eight_prime_cost od (by omega) c3 (by omega) hi
+
+/-- If the odd exponent has at most eight distinct prime factors, every
+nontrivial divisor occurs as the exact projective order of one common
+Gaussian root modulo a prime divisor of the legs. -/
+theorem gaussian_conic_every_divisor {a b c n : ℕ} (ap : 0<a) (bp : 0<b)
+    (ab : a.Coprime b) (n2 : 2≤n) (eq : a^2+b^2=c^n) (odd:Odd n) (hi:n.primeFactors.card≤8) :
+    ∃ w : GaussianInt, w.norm=(c:ℤ) ∧ ∀ d : ℕ, 1<d → d∣n →
+      ∃ r : ℕ, r.Prime ∧ r∣a*b ∧ gaussianOrder r w=d ∧
+        ((r%4=1 ∧ 4*d∣r-1) ∨ (r%4=3 ∧ 4*d∣r+1)) := by
+  obtain ⟨w,wn,layers⟩ := gaussian_conic_eligible_orders ap bp ab n2 eq
+  obtain ⟨_,c3,_⟩ := conic_norm_conditions ap bp ab n2 eq
+  refine ⟨w,wn,?_⟩
+  intro d d1 dn
+  have od : Odd d := Nat.not_even_iff_odd.mp (fun ev => odd.not_two_dvd_nat ((even_iff_two_dvd.mp ev).trans dn))
+  have sub := Nat.primeFactors_mono dn (by omega : n≠0)
+  simpa only [signedModulus,if_pos od] using layers d
+    (odd_eight_divisor_eligible d1 (by omega) dn od c3 ((Finset.card_le_card sub).trans hi))
+
+/-- For an odd, at-most-eight-prime exponent, even if the exponents of its
+prime factors are arbitrarily high, every nontrivial divisor needs its
+own odd prime on the product of the legs. -/
+theorem gaussian_conic_divisor_count {a b c n : ℕ} (ap : 0<a) (bp : 0<b)
+    (ab : a.Coprime b) (n2 : 2≤n) (eq : a^2+b^2=c^n) (odd:Odd n) (hi:n.primeFactors.card≤8) :
+    n.divisors.card-1≤(oddSupport (a*b)).card ∧
+      (∏ d∈n.divisors.erase 1, (4*d-1))≤∏r∈oddSupport (a*b),r := by
+  obtain ⟨_,c3,_⟩ := conic_norm_conditions ap bp ab n2 eq
+  have facts (d:ℕ) (hd:d∈n.divisors.erase 1) : 1<d ∧ d∣n ∧ Odd d := by
+    obtain ⟨ne,h⟩ := Finset.mem_erase.mp hd
+    obtain ⟨dv,n0⟩ := Nat.mem_divisors.mp h
+    have pos := Nat.pos_of_dvd_of_pos dv (by omega : 0<n)
+    exact ⟨by omega,dv,Nat.not_even_iff_odd.mp (fun ev => odd.not_two_dvd_nat ((even_iff_two_dvd.mp ev).trans dv))⟩
+  have sub : n.divisors.erase 1⊆eligibleDivisors n c := by
+    intro d hd; obtain ⟨d1,dn,od⟩ := facts d hd
+    exact odd_eight_divisor_eligible d1 (by omega) dn od c3
+      ((Finset.card_le_card (Nat.primeFactors_mono dn (by omega))).trans hi)
+  obtain ⟨card,prod⟩ := gaussian_conic_composite_count ap bp ab n2 eq
+  have co := Finset.card_le_card sub
+  rw [Finset.card_erase_of_mem (Nat.mem_divisors.mpr ⟨one_dvd _,(by omega : n≠0)⟩)] at co
+  refine ⟨co.trans card,?_⟩
+  have pos : 0<∏ d∈eligibleDivisors n c,(signedModulus d-1) := by
+    apply Finset.prod_pos
+    intro d hd
+    have dv := (Nat.mem_divisors.mp (Finset.mem_filter.mp hd).1).1
+    have dl := Nat.pos_of_dvd_of_pos dv (by omega : 0<n)
+    dsimp [signedModulus]; split <;> omega
+  have dvd := Finset.prod_dvd_prod_of_subset _ _ (fun d => signedModulus d-1) sub
+  apply (Nat.le_of_dvd pos dvd).trans prod |>.trans_eq' ?_
+  apply Finset.prod_congr rfl
+  intro d hd
+  simp [signedModulus,(facts d hd).2.2]
+
+end BealLayers.GaussianPowers
+
+
+namespace BealLayers.GaussianPowers
+
+/-- Multiplication on the two-dimensional residue algebra, in the basis (1,i). -/
+def mulMatrix (r : ℕ) : ModG r →* Matrix (Fin 2) (Fin 2) (ZMod r) where
+  toFun z := !![z.re,-z.im;z.im,z.re]
+  map_one' := by ext i j; fin_cases i <;> fin_cases j <;> simp [show (1:ModG r).re=1 by rfl,show (1:ModG r).im=0 by rfl]
+  map_mul' x y := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Matrix.mul_apply,Fin.sum_univ_two,QuadraticAlgebra.re_mul,QuadraticAlgebra.im_mul] <;> ring
+
+/-- The two explicit eigenvectors over the residue quadratic algebra have
+eigenvalues z and its Galois conjugate. -/
+theorem gaussian_eigenvectors {r:ℕ} (z:ModG r) :
+    let i : ModG r := QuadraticAlgebra.omega
+    let M := (mulMatrix r z).map (algebraMap (ZMod r) (ModG r))
+    M.mulVec ![1,-i] = z • ![1,-i] ∧
+      M.mulVec ![1,i] = star z • ![1,i] := by
+  dsimp only
+  constructor <;> ext j <;> fin_cases j <;>
+    simp [mulMatrix,Matrix.mulVec,dotProduct,Fin.sum_univ_two,Matrix.map_apply,
+      QuadraticAlgebra.re_mul,QuadraticAlgebra.im_mul]
+
+/-- For every invertible residue away from characteristic 2, the unit-ratio
+order is exactly the projective order of its multiplication matrix. -/
+theorem gaussian_projective_order_iff {r:ℕ} (prime:r.Prime) (odd:r≠2) (w:GaussianInt)
+    (unit:IsUnit (redG r (w^2))) (k:ℕ) :
+    gaussianOrder r w∣k ↔ ∃ s:ZMod r, (mulMatrix r (redG r (w^2)))^k=Matrix.scalar (Fin 2) s := by
+  classical
+  let z := redG r (w^2)
+  let u := unit.unit
+  have uv : (u:ModG r)=z := unit.unit_spec
+  have eq : gaussianOrder r w∣k ↔ z^k=star (z^k) := by
+    rw [gaussianOrder,dif_pos unit,orderOf_dvd_iff_pow_eq_one]
+    change (u/star u)^k=1 ↔ _
+    rw [div_pow,div_eq_one,star_pow]
+    constructor
+    · intro h
+      have h' := congrArg (fun v:(ModG r)ˣ => (v:ModG r)) h
+      change (u:ModG r)^k=(star (u:ModG r))^k at h'
+      rwa [uv] at h'
+    · intro h
+      apply Units.ext
+      change (u:ModG r)^k=(star (u:ModG r))^k
+      rwa [uv]
+  let : Fact r.Prime := ⟨prime⟩
+  have two : (2:ZMod r)≠0 := mt (ZMod.natCast_eq_zero_iff _ _).mp
+    (fun d => odd ((Nat.prime_dvd_prime_iff_eq prime Nat.prime_two).mp d))
+  have fixed : z^k=star (z^k) ↔ (z^k).im=0 := by
+    constructor
+    · intro h
+      have e := congrArg QuadraticAlgebra.im h
+      change (z^k).im= -(z^k).im at e
+      exact (mul_eq_zero.mp (show 2*(z^k).im=0 by linear_combination e)).resolve_left two
+    · intro h; generalize z^k=t at h ⊢; ext <;> simp [h]
+  rw [eq,fixed,←map_pow (mulMatrix r)]
+  change (z^k).im=0 ↔ ∃ s:ZMod r, mulMatrix r (z^k)=Matrix.scalar (Fin 2) s
+  constructor
+  · intro h
+    refine ⟨(z^k).re,?_⟩
+    ext i j; fin_cases i <;> fin_cases j <;> simp [mulMatrix,Matrix.scalar_apply,h]
+  · rintro ⟨s,h⟩
+    have e := congrArg (fun M:Matrix (Fin 2) (Fin 2) (ZMod r) => M 1 0) h
+    simpa [mulMatrix,Matrix.scalar_apply,Matrix.diagonal_apply] using e
+
+/-- The same Gaussian root supplies matrices at all nontrivial divisors.
+Each selected prime detects exactly the powers at which the matrix is scalar. -/
+theorem gaussian_conic_projective_layers {a b c n:ℕ} (ap:0<a) (bp:0<b) (ab:a.Coprime b)
+    (n2:2≤n) (eq:a^2+b^2=c^n) (odd:Odd n) (bound:n.primeFactors.card≤8) :
+    ∃ w:GaussianInt, w.norm=(c:ℤ) ∧ ∀ d:ℕ, 1<d → d∣n →
+      ∃ r:ℕ, r.Prime ∧ r∣a*b ∧ ((r%4=1 ∧ 4*d∣r-1) ∨ (r%4=3 ∧ 4*d∣r+1)) ∧
+        ∀ k:ℕ, d∣k ↔ ∃ s:ZMod r, (mulMatrix r (redG r (w^2)))^k=Matrix.scalar (Fin 2) s := by
+  classical
+  obtain ⟨w,wn,layers⟩ := gaussian_conic_every_divisor ap bp ab n2 eq odd bound
+  refine ⟨w,wn,?_⟩
+  intro d d1 dn
+  obtain ⟨r,pr,rd,ord,sign⟩ := layers d d1 dn
+  have ne : r≠2 := by rintro rfl; rcases sign with ⟨h,_⟩|⟨h,_⟩ <;> norm_num at h
+  have unit : IsUnit (redG r (w^2)) := by
+    by_contra h
+    rw [gaussianOrder,dif_neg h] at ord
+    omega
+  exact ⟨r,pr,rd,sign,fun k => ord ▸ gaussian_projective_order_iff pr ne w unit k⟩
+
+
+/-- The two eigenvectors form a basis after passing to the quadratic
+residue algebra at every odd prime: the determinant is 2i, a unit. -/
+theorem gaussian_eigenbasis_det {r:ℕ} (prime:r.Prime) (odd:r≠2) :
+    IsUnit ((!![(1:ModG r),1; -QuadraticAlgebra.omega,QuadraticAlgebra.omega]).det) := by
+  let : Fact r.Prime := ⟨prime⟩
+  have two : (2:ZMod r)≠0 := mt (ZMod.natCast_eq_zero_iff _ _).mp
+    (fun d => odd ((Nat.prime_dvd_prime_iff_eq prime Nat.prime_two).mp d))
+  have td : IsUnit (2:ModG r) := by
+    simpa only [map_ofNat] using (isUnit_iff_ne_zero.mpr two).map (algebraMap (ZMod r) (ModG r))
+  have ui : IsUnit (QuadraticAlgebra.omega : ModG r) := by
+    apply QuadraticAlgebra.isUnit_iff_norm_isUnit.mpr
+    simp [QuadraticAlgebra.norm_def]
+  have det : (!![(1:ModG r),1; -QuadraticAlgebra.omega,QuadraticAlgebra.omega]).det=
+      2*(QuadraticAlgebra.omega:ModG r) := by rw [Matrix.det_fin_two]; simp; ring
+  exact det ▸ td.mul ui
+
+/-- On the even-power leg chamber of the Beal equation, the divisor bounds
+apply to the original unpowered bases A and B. -/
+theorem powered_legs_every_divisor {A B C i j n:ℕ} (ap : 0 < A) (bp : 0 < B) (ab:A.Coprime B)
+    (ip : 0 < i) (jp : 0 < j) (n2:2≤n) (eq:A^(2*i)+B^(2*j)=C^n) (odd:Odd n)
+    (hi:n.primeFactors.card≤8) :
+    n.divisors.card-1≤(oddSupport (A*B)).card ∧
+      (∏ d∈n.divisors.erase 1,(4*d-1))≤∏r∈oddSupport (A*B),r := by
+  have eq' : (A^i)^2+(B^j)^2=C^n := by simpa [←pow_mul,Nat.mul_comm i 2,Nat.mul_comm j 2] using eq
+  have result := gaussian_conic_divisor_count (Nat.pow_pos ap) (Nat.pow_pos bp)
+    ((ab.pow_left i).pow_right j) n2 eq' odd hi
+  have supp : oddSupport (A^i*B^j)=oddSupport (A*B) := by
+    dsimp [oddSupport]
+    congr 1
+    ext p
+    constructor
+    · intro h
+      obtain ⟨pp,d,_⟩ := Nat.mem_primeFactors.mp h
+      apply pp.mem_primeFactors _ (Nat.mul_pos ap bp).ne'
+      rcases pp.dvd_mul.mp d with l|r
+      · exact dvd_mul_of_dvd_left (pp.dvd_of_dvd_pow l) _
+      · exact dvd_mul_of_dvd_right (pp.dvd_of_dvd_pow r) _
+    · intro h
+      obtain ⟨pp,d,_⟩ := Nat.mem_primeFactors.mp h
+      apply pp.mem_primeFactors _ (Nat.mul_pos (Nat.pow_pos ap) (Nat.pow_pos bp)).ne'
+      rcases pp.dvd_mul.mp d with l|r
+      · exact dvd_mul_of_dvd_left (dvd_pow l ip.ne') _
+      · exact dvd_mul_of_dvd_right (dvd_pow r jp.ne') _
+  rwa [supp] at result
+
+end BealLayers.GaussianPowers
