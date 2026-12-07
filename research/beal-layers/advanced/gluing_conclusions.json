@@ -74,6 +74,12 @@
     "BealLayers.LocalGlobal.rough_output_has_bad_prime",
     "BealLayers.LocalGlobal.no_uniform_small_prime_test",
     "BealLayers.LocalGlobal.example_two_cubed_three_fourth",
-    "BealLayers.LocalGlobal.low_radical_primitive_nonpower_ray"
+    "BealLayers.LocalGlobal.low_radical_primitive_nonpower_ray",
+    "BealLayers.LocalGlobal.single_support_cofactor_dvd",
+    "BealLayers.LocalGlobal.odd_sum_prime_power_classification",
+    "BealLayers.LocalGlobal.common_odd_prime_power_base_impossible",
+    "BealLayers.ConicRadical.marked_ray_height_certificate",
+    "BealLayers.ConicRadical.beal_iff_height_prime_test",
+    "BealLayers.ConicRadical.beal_iff_finite_prime_test"
   ]
 }

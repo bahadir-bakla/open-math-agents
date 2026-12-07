@@ -2014,3 +2014,228 @@ theorem low_radical_primitive_nonpower_ray :
   omega
 
 end BealLayers.LocalGlobal
+
+/-! Positive primitive sums of odd powers supported on a single output prime. -/
+
+namespace BealLayers.LocalGlobal
+
+private theorem single_support_growth {x y n : ℕ} (hxy : x ≤ y) (hy : 3 ≤ y) (hn : 3 ≤ n) :
+    (x+y)*n < x^n+y^n := by
+  have grow : 2*y*n < y^n := by
+    induction n, hn using Nat.le_induction with
+    | base => nlinarith [Nat.pow_le_pow_left hy 2]
+    | succ n h ih =>
+      rw [pow_succ]
+      have hle : 2*y*(n+1) ≤ 2*y*n*2 := by
+        simpa [Nat.mul_assoc] using Nat.mul_le_mul_left (2*y) (show n+1 ≤ n*2 by omega)
+      exact hle.trans_lt ((Nat.mul_lt_mul_of_pos_right ih (by decide : 0 < 2)).trans_le
+        (Nat.mul_le_mul_left _ (show 2 ≤ y by omega)))
+  have le := Nat.mul_le_mul_right n (show x+y ≤ 2*y by omega)
+  omega
+
+private theorem binary_growth {d : ℕ} (hd : 4 ≤ d) : 3*d < 2^d := by
+  induction d, hd using Nat.le_induction with
+  | base => decide
+  | succ n hn ih => rw [pow_succ]; omega
+
+/-- With only one output prime the cofactor of U+V divides the odd index d. -/
+theorem single_support_cofactor_dvd {U V d p m : ℕ} (up : 0<U) (vp : 0<V)
+    (co : U.Coprime V) (od : Odd d) (pp : p.Prime) (eq : U^d+V^d=p^m) :
+    ((U^d+V^d)/(U+V)) ∣ d := by
+  let Q := (U^d+V^d)/(U+V)
+  have lin := od.nat_add_dvd_pow_add_pow U V
+  have fac : Q*(U+V)=p^m := (Nat.div_mul_cancel lin).trans eq
+  obtain ⟨q,hq,ql⟩ := Nat.exists_prime_and_dvd (show U+V≠1 by omega)
+  have same : q=p := (Nat.prime_dvd_prime_iff_eq hq pp).mp <|
+    hq.dvd_of_dvd_pow (eq ▸ ql.trans lin)
+  have pd : p ∣ U+V := same ▸ ql
+  obtain ⟨a,_,qa⟩ := (Nat.dvd_prime_pow pp).mp
+    (fac ▸ dvd_mul_right Q (U+V) : Q ∣ p^m)
+  have val : Q.factorization p = d.factorization p :=
+    odd_quotient_multiplicity up co od pp pd
+  rw [qa, pp.factorization_pow,Finsupp.single_eq_same] at val
+  change Q∣d
+  rw [qa,val]
+  exact (pp.pow_dvd_iff_le_factorization od.pos.ne').mpr le_rfl
+
+/-- The single-prime output possibilities are exactly 2 and 9. This
+classifies all natural output exponents m, including 1 and 2. -/
+theorem odd_sum_prime_power_classification {U V d p m : ℕ} (up : 0<U) (vp : 0<V)
+    (co : U.Coprime V) (od : Odd d) (dg : 3≤d) (pp : p.Prime) :
+    U^d+V^d = p^m ↔
+      (U=1 ∧ V=1 ∧ p=2 ∧ m=1) ∨
+      (d=3 ∧ ((U=1 ∧ V=2) ∨ (U=2 ∧ V=1)) ∧ p=3 ∧ m=2) := by
+  constructor
+  · intro eq
+    have qd := single_support_cofactor_dvd up vp co od pp eq
+    have bound : U^d+V^d ≤ (U+V)*d := by
+      have l := Nat.mul_le_mul_right (U+V) (Nat.le_of_dvd od.pos qd)
+      rwa [Nat.div_mul_cancel (od.nat_add_dvd_pow_add_pow U V), mul_comm d] at l
+    have both : U≤2 ∧ V≤2 := by
+      rcases le_total U V with uv|vu
+      · have nv : ¬3≤V := fun high => (single_support_growth uv high dg).not_ge bound
+        omega
+      · have b : V^d+U^d ≤ (V+U)*d := by simpa [add_comm] using bound
+        have nu : ¬3≤U := fun high => (single_support_growth vu high dg).not_ge b
+        omega
+    have finish2 (eq2 : 2=p^m) : p=2 ∧ m=1 := by
+      have pd : 2∣p := Nat.prime_two.dvd_of_dvd_pow (show 2∣p^m by rw [←eq2])
+      have p2 := (Nat.prime_dvd_prime_iff_eq Nat.prime_two pp).mp pd
+      subst p
+      exact ⟨rfl, (Nat.pow_right_inj (by decide : 1<2)).mp (by simpa using eq2.symm)⟩
+    have finish9 (eq9 : 9=p^m) : p=3 ∧ m=2 := by
+      have pd : 3∣p := Nat.prime_three.dvd_of_dvd_pow (show 3∣p^m by rw [←eq9]; decide)
+      have p3 := (Nat.prime_dvd_prime_iff_eq Nat.prime_three pp).mp pd
+      subst p
+      exact ⟨rfl, (Nat.pow_right_inj (by decide : 1<3)).mp (by simpa using eq9.symm)⟩
+    have binary (b : 1+2^d≤3*d) : d=3 := by
+      by_contra! n
+      have := binary_growth (d:=d) (by omega)
+      omega
+    obtain ⟨ul,vl⟩ := both
+    rcases (show U=1 ∨ U=2 by omega) with rfl|rfl <;>
+      rcases (show V=1 ∨ V=2 by omega) with rfl|rfl
+    · exact Or.inl ⟨rfl,rfl,finish2 (by simpa using eq)⟩
+    · have de := binary (by simpa using bound)
+      subst d
+      exact Or.inr ⟨rfl,Or.inl ⟨rfl,rfl⟩,finish9 (by simpa using eq)⟩
+    · have de := binary (by simpa [add_comm] using bound)
+      subst d
+      exact Or.inr ⟨rfl,Or.inr ⟨rfl,rfl⟩,finish9 (by simpa using eq)⟩
+    · simp at co
+  · rintro (⟨rfl,rfl,rfl,rfl⟩|⟨rfl,(⟨rfl,rfl⟩|⟨rfl,rfl⟩),rfl,rfl⟩) <;> norm_num
+
+theorem common_odd_prime_power_base_impossible {A B i j d p t r : ℕ}
+    (ap : 0<A) (bp : 0<B) (co : A.Coprime B) (od : Odd d) (dg : 3≤d)
+    (di : d∣i) (dj : d∣j) (pp : p.Prime) (rg : 3≤r) :
+    A^i+B^j ≠ (p^t)^r := by
+  intro eq
+  have lift : (A^(i/d))^d+(B^(j/d))^d = p^(t*r) := by
+    rw [← pow_mul,← pow_mul,Nat.div_mul_cancel di,Nat.div_mul_cancel dj, pow_mul p t r]
+    exact eq
+  have states := (odd_sum_prime_power_classification (pow_pos ap _) (pow_pos bp _)
+    ((co.pow_left _).pow_right _) od dg pp).mp lift
+  have tm : t*r=1 ∨ t*r=2 := states.imp (fun h => h.2.2.2) (fun h => h.2.2.2)
+  by_cases tz : t=0
+  · simp [tz] at tm
+  · have lb : r≤t*r := Nat.le_mul_of_pos_left _ (by omega)
+    omega
+
+end BealLayers.LocalGlobal
+
+/-! A conditional finite-height reduction. The upper bound on Z in terms of
+the radical is an explicit hypothesis throughout. -/
+
+namespace BealLayers.ConicRadical
+
+open UniqueFactorizationMonoid
+open BealLayers.LocalGlobal
+
+/-- A pointwise upper inequality for a marked ray forces a strict bound
+on its height. No uniform inequality is assumed in this lemma. -/
+theorem marked_ray_height_certificate {X Y Z A B C i j r K : ℕ}
+    (hx : 0 < X) (hy : 0 < Y) (sum : X+Y=Z) (hi : 3 ≤ i) (hj : 3 ≤ j) (hr : 3 ≤ r)
+    (ax : X=A^i) (by_ : Y=B^j) (cz : Z=C^r)
+    (upper : Z^23 ≤ K * (radical (X*Y*Z))^24) :
+    7^14*Z < K*(3^3*4^4)^2 ∧ Z < K := by
+  let R := radical (X*Y*Z)
+  have zp : 0 < Z := sum ▸ add_pos hx hy
+  have kp : 0 < K := by
+    by_contra! h
+    rw [Nat.eq_zero_of_le_zero h,zero_mul] at upper
+    exact (not_le_of_gt (pow_pos zp 23)) upper
+  have point : 7^7*R^12 < 3^3*4^4*Z^11 :=
+    marked_ray_radical_strict hx hy sum hi hj hr ax by_ cz
+  have square : (7^7*R^12)^2 < (3^3*4^4*Z^11)^2 :=
+    pow_lt_pow_left₀ point (Nat.zero_le _) (by decide)
+  have tight : 7^14*Z < K*(3^3*4^4)^2 := by
+    apply Nat.lt_of_mul_lt_mul_right (a:=Z^22)
+    calc
+      _ = 7^14*Z^23 := by ring
+      _ ≤ 7^14*(K*R^24) := Nat.mul_le_mul_left _ upper
+      _ = K*(7^7*R^12)^2 := by ring
+      _ < K*(3^3*4^4*Z^11)^2 := Nat.mul_lt_mul_of_pos_left square kp
+      _ = _ := by ring
+  refine ⟨tight,?_⟩
+  by_contra! notSmall
+  have impossible : K*(3^3*4^4)^2 ≤ 7^14*Z :=
+    (Nat.mul_le_mul notSmall (by decide : (3^3*4^4)^2 ≤ (7:ℕ)^14)).trans_eq (Nat.mul_comm _ _)
+  exact (not_le_of_gt tight) impossible
+
+/-- Conditional on a uniform radical upper inequality for primitive positive
+additive rays, Beal is equivalent to the prime obstruction below height K. -/
+theorem beal_iff_height_prime_test {K : ℕ}
+    (upper : ∀ X Y Z : ℕ, 0 < X → 0 < Y → X.Coprime Y → X+Y=Z →
+      Z^23 ≤ K * (radical (X*Y*Z))^24) :
+    BealConjecture.bealConjecture ↔
+      ∀ A B i j r : ℕ, 0 < A → 0 < B → A.Coprime B →
+        3 ≤ i → 3 ≤ j → 3 ≤ r → A^i+B^j < K →
+        ∃ p ∈ (A^i+B^j).primeFactors, ¬r ∣ (A^i+B^j).factorization p := by
+  rw [beal_iff_primitive_prime_obstruction]
+  constructor
+  · intro all A B i j r ap bp co hi hj hr _
+    exact all A B i j r ap bp co hi hj hr
+  · intro small A B i j r ap bp co hi hj hr
+    by_contra! allgood
+    have xp := pow_pos ap i
+    have yp := pow_pos bp j
+    have support := power_iff_factorization (r:=r) (add_pos xp yp)
+    obtain ⟨C,eq⟩ := support.2 allgood
+    have bound := marked_ray_height_certificate xp yp rfl hi hj hr rfl rfl eq
+      (upper _ _ _ xp yp (co.pow i j) rfl)
+    obtain ⟨p,hp,bad⟩ := small A B i j r ap bp co hi hj hr bound.2
+    exact bad (allgood p hp)
+
+private theorem index_lt_pow {a : ℕ} (ha : 2 ≤ a) (n : ℕ) : n < a^n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have growth := Nat.mul_le_mul_left (a^n) ha
+    rw [pow_succ]
+    omega
+
+/-- With the same uniform premise all five search indices may also be
+bounded by K. This yields a genuinely finite test even at unit input bases. -/
+theorem beal_iff_finite_prime_test {K : ℕ}
+    (upper : ∀ X Y Z : ℕ, 0 < X → 0 < Y → X.Coprime Y → X+Y=Z →
+      Z^23 ≤ K * (radical (X*Y*Z))^24) :
+    BealConjecture.bealConjecture ↔
+      ∀ A B i j r : ℕ, A < K → B < K → i < K → j < K → r < K →
+        0 < A → 0 < B → A.Coprime B → 3 ≤ i → 3 ≤ j → 3 ≤ r → A^i+B^j < K →
+        ∃ p ∈ (A^i+B^j).primeFactors, ¬r ∣ (A^i+B^j).factorization p := by
+  rw [beal_iff_height_prime_test upper]
+  constructor
+  · intro all A B i j r _ _ _ _ _ ap bp co hi hj hr hK
+    exact all A B i j r ap bp co hi hj hr hK
+  · intro finiteTest A B i j r ap bp co hi hj hr hK
+    classical
+    by_contra! allgood
+    let N := A^i+B^j
+    have xp := pow_pos ap i
+    have yp := pow_pos bp j
+    obtain ⟨C,eq⟩ := (power_iff_factorization (r:=r) (add_pos xp yp)).2 allgood
+    have cLarge : 2 ≤ C := by
+      by_contra! h
+      have tiny := Nat.pow_le_pow_left (by omega : C ≤ 1) r
+      rw [one_pow,←eq] at tiny
+      omega
+    have rK : r < K := (index_lt_pow cLarge r).trans (eq ▸ hK)
+    have shorten {a n : ℕ} (positive : 0<a) (large : 3 ≤ n) (size : a^n ≤ N) :
+        ∃ k : ℕ, 3 ≤ k ∧ k < K ∧ a^k=a^n := by
+      by_cases unit : a=1
+      · exact ⟨r,hr,rK,by simp [unit]⟩
+      · exact ⟨n,large,(index_lt_pow (by omega : 2 ≤ a) n).trans ((size.trans_lt hK)),rfl⟩
+    have base_bound {a n : ℕ} (positive : 0 < a) (large : 3 ≤ n) (size : a^n ≤ N) : a < K := by
+      have t := Nat.pow_le_pow_right positive (by omega : 1 ≤ n)
+      rw [pow_one] at t
+      exact (t.trans size).trans_lt hK
+    have xs : A^i ≤ N := Nat.le_add_right _ _
+    have ys : B^j ≤ N := Nat.le_add_left _ _
+    obtain ⟨u,ul,uk,eu⟩ := shorten ap hi xs
+    obtain ⟨v,vl,vk,ev⟩ := shorten bp hj ys
+    obtain ⟨p,hp,bad⟩ := finiteTest A B u v r (base_bound ap hi xs) (base_bound bp hj ys)
+      uk vk rK ap bp co ul vl hr (by simpa only [eu,ev] using hK)
+    rw [eu,ev] at hp bad
+    exact bad (allgood p hp)
+
+end BealLayers.ConicRadical
