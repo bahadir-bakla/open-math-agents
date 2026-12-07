@@ -7,7 +7,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - name: Check out the layer theorems
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -61,7 +61,7 @@ jobs:
       - name: Check out the pull request files
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 26102b91ff30e3201374dbdad70fdf4d927f8b22
+          ref: b08b7b8668dd8ef39cf269d335ea4f4c73bcc3b3
           path: submission
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -69,12 +69,22 @@ jobs:
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.lean
             /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H1.R1.lean
+            /reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H2.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H1.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H2.lean
             /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H3.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H3.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H1.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H1.R1.H2.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.H1.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.H2.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.H3.lean
+            /proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.H4.lean
       - name: Run the upstream checker on every submitted file
         working-directory: platform
         run: |
@@ -89,10 +99,23 @@ jobs:
           reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.lean
           reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.lean
           reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.lean
+          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.lean
+          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H1.R1.lean
+          reductions/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.lean
           proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H1.lean
           proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H1.lean
           proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H2.lean
           proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H1.lean
           proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H2.lean
           proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H3.lean
+          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H3.lean
+          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H1.R1.H1.lean
+          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H1.R1.H2.lean
+          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.H1.lean
+          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.H2.lean
+          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.H3.lean
+          proofs/BealConjecture.beal_conjecture.R3.H1.R1.H2.R2.H2.R1.H3.R1.H4.R1.H2.R1.H4.lean
           FILES
+      - name: Build and audit the spectral, fixed-ray and signed-cube results
+        working-directory: pinned-env
+        run: lake env python3 ../research/beal-layers/advanced/verify.py ../research/beal-layers/advanced ../research/beal-layers/advanced/conclusions.json
